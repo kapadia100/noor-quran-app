@@ -1,4 +1,4 @@
-import {dayIn} from './lib.js';
+import {dayIn,distM} from './lib.js';
 import * as DT from './dates.js';
 import {Coordinates,CalculationMethod,PrayerTimes,Madhab,Qibla,HighLatitudeRule} from 'adhan';
 import {Capacitor} from '@capacitor/core';
@@ -32,7 +32,9 @@ export function next(now=new Date()){for(let i=0;i<2;i++){const day=new Date(now
 export const qibla=()=>Qibla(new Coordinates(P.lat,P.lng));
 export const hijri=(d=new Date(),lang='en')=>DT.hijriText(d,lang,+P.hijriAdj||0);
 export const greg=(d=new Date(),lang='en')=>DT.gregText(d,lang);
-export function locate(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('no geolocation'));navigator.geolocation.getCurrentPosition(p=>{P.lat=+p.coords.latitude.toFixed(4);P.lng=+p.coords.longitude.toFixed(4);P.src='gps';P.city='GPS '+P.lat+', '+P.lng;P.tz=Intl.DateTimeFormat().resolvedOptions().timeZone;autoMethod();saveP();res(P)},e=>rej(new Error(e.code===1?'permission denied':e.code===3?'timeout':'position unavailable')),{enableHighAccuracy:false,timeout:15000,maximumAge:6e5})})}
+export function readPosition({maximumAge=6e4,timeout=15000}={}){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('no geolocation'));navigator.geolocation.getCurrentPosition(p=>res({lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4)}),e=>rej(new Error(e.code===1?'permission denied':e.code===3?'timeout':'position unavailable')),{enableHighAccuracy:false,timeout,maximumAge})})}
+export function applyGps({lat,lng,city,near,place,placeSub,placeLang,country}={}){P.lat=+Number(lat).toFixed(4);P.lng=+Number(lng).toFixed(4);P.src='gps';P.city=city||('GPS '+P.lat+', '+P.lng);P.tz=Intl.DateTimeFormat().resolvedOptions().timeZone;if(near)P.near={at:`${P.lat},${P.lng}`,...near};else delete P.near;if(place){P.place=place;P.placeAt=`${P.lat},${P.lng}`;P.placeLang=placeLang;P.placeSub=placeSub}else{delete P.place;delete P.placeAt;delete P.placeSub}if(country)P.country=country;else delete P.country;autoMethod();saveP();return P}
+export function locate(opts){return readPosition(opts).then(pos=>{applyGps(pos);return P})}
 export function setCity(name){const c=CITIES.find(c=>c[0]===name);if(!c)return;[P.city,P.lat,P.lng,P.tz]=c;P.src='city';autoMethod();if(!P.methodUser)P.method=c[4];saveP()}
 // ---- notifications ----
 const native=()=>Capacitor.isNativePlatform();export const isNative=native;
@@ -44,6 +46,13 @@ export const REMINDER_SPAN=200;
 export const REMINDER_GROUPS=['khatam','aotd','events','ramadan'];
 const COORD_LABEL=/^(?:GPS\s+)?-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+$/i;
 export const isCoordLabel=s=>COORD_LABEL.test(String(s||'').trim());
+export const MOVE_KM=10;
+export function distanceKm(lat1,lng1,lat2,lng2){return distM(+lat1,+lng1,+lat2,+lng2)/1000}
+const placeKey=s=>{const n=String(s||'').replace(/\s*\((PK|IN)\)$/,'').trim().toLowerCase();return !n||isCoordLabel(n)||n.startsWith('gps ')? '':n};
+/** True when the new fix is a different place: >10 km, or a different city, country, or time zone. */
+export function locationChanged(prev={},next={},km=MOVE_KM){const d=distanceKm(prev.lat,prev.lng,next.lat,next.lng);if(!Number.isFinite(d))return{changed:false,km:0};if(d>km)return{changed:true,reason:'distance',km:d};const cityA=placeKey(prev.city),cityB=placeKey(next.city);if(cityA&&cityB&&cityA!==cityB)return{changed:true,reason:'city',km:d};const coA=placeKey(prev.country),coB=placeKey(next.country);if(coA&&coB&&coA!==coB)return{changed:true,reason:'country',km:d};if(prev.tz&&next.tz&&prev.tz!==next.tz)return{changed:true,reason:'timezone',km:d};return{changed:false,km:d}}
+/** Auto-update rule: never override a city the user picked; first GPS fix from a preset city always applies; later fixes use locationChanged. */
+export function shouldUpdateLocation(prev,next,{km=MOVE_KM,manual=false,src}={}){const d=distanceKm(prev?.lat,prev?.lng,next?.lat,next?.lng),base=Number.isFinite(d)?d:0;if(manual)return{changed:false,reason:'manual',km:base};if(src&&src!=='gps'){const hit=locationChanged(prev,next,km);return{...hit,changed:true,reason:hit.changed?hit.reason:'source'}}return locationChanged(prev,next,km)}
 export const isPrayerNotifId=id=>id>=PRAYER_ID_BASE&&id<REMINDER_ID_BASE;
 export function reminderRange(group){const i=REMINDER_GROUPS.indexOf(group);if(i<0)return null;const base=REMINDER_ID_BASE+i*REMINDER_SPAN;return {base,end:base+REMINDER_SPAN}}
 /** Split pending notifications into the ones this scheduler owns and the ones it must leave alone. */
