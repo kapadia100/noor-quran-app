@@ -22,6 +22,7 @@
     "@playwright/test": "^1.64.1",
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
+    "jsdom": "^31.0.1",
     "jsqr": "^1.4.0",
     "lighthouse": "^12.8.2",
     "pngjs": "^7.0.0",
