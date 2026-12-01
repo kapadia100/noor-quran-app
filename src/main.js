@@ -32,6 +32,7 @@ import * as PH from './play-hl.js';
 import {kick as glide} from './glide.js';
 import * as FW from './follow.js';
 import * as PL from './places.js';
+import {startAutoLocation} from './geo-auto.js';
 import * as NET from './net.js';
 import {chapterId,parseTimings,verse,ayahIndex,segsByAyah,mp3qOf,mp3qUrl,parseMp3q,tidy} from './flow.js';
 import * as SN from './stitch-net.js';
@@ -144,7 +145,7 @@ ${(()=>{const st=nState();if(LS.get('nAskDone',0)||!Object.values(P.alerts).some
  const re=async()=>{PR.saveP();prayer();const r=await PR.schedule().catch(e=>({ok:false,reason:e.message}));const m=$('#smsg');if(m)m.textContent=nMsg(r);if(r.ok)LS.set('nAskDone',1)};
  const msg=(h)=>{const g=$('#gmsg');if(g)g.innerHTML=h};
  const relocate=async(manual)=>{const g=$('#gps');if(!g||g.disabled)return;g.disabled=true;g.classList.add('spin');msg(`<span class="mq-locating">${T('Locating…','لوکیشن معلوم کی جا رہی ہے…')}</span>`);const o=`${P.lat},${P.lng},${P.src}`;
-  try{await PR.locate();P.manual=false;P.method=P.method||'Karachi';const changed=o!==`${P.lat},${P.lng},${P.src}`;const named=await reverseGeo();if(!location.hash.startsWith('#/prayer'))return;if(changed||manual)re();else if(named){const e=$('#pPlace');if(e)e.textContent=placeName();const s2=$('#pSub');if(s2)s2.textContent=placeSub();msg('')}else msg('')}
+  try{await PR.locate(manual?{maximumAge:0}:{});P.manual=false;P.method=P.method||'Karachi';const changed=o!==`${P.lat},${P.lng},${P.src}`;const named=await reverseGeo();if(!location.hash.startsWith('#/prayer'))return;if(changed||manual)re();else if(named){const e=$('#pPlace');if(e)e.textContent=placeName();const s2=$('#pSub');if(s2)s2.textContent=placeSub();msg('')}else msg('')}
   catch(e){if(!$('#gps'))return;const d=/denied/i.test(e.message);msg(`<span class="mq-warn">${d?T('Location permission is off — allow it in your phone/browser settings, or choose a city.','لوکیشن کی اجازت بند ہے — سیٹنگ میں اجازت دیں یا شہر منتخب کریں۔'):T('Could not get your location — showing your saved place.','لوکیشن نہیں مل سکی — محفوظ جگہ کے اوقات۔')}</span> <button class="btn ghost mq-retry" id="pRetry">${T('Retry','دوبارہ کوشش')}</button>`);$('#pRetry').onclick=()=>relocate(true)}
   finally{const b=$('#gps');if(b){b.disabled=false;b.classList.remove('spin')}}};
  $('#gps').onclick=()=>relocate(true);
@@ -525,6 +526,14 @@ armMidnight();setInterval(()=>{if(!document.hidden&&dateKey()!==shownDay)refresh
 if(S.aotd&&(PR.isNative()||('Notification' in window&&Notification.permission==='granted')))scheduleAotd();
 // Re-arm alerts on launch only if permission was already granted (no permission prompt without a user gesture).
 if(Object.values(PR.P.alerts).some(Boolean)&&(PR.isNative()||('Notification' in window&&Notification.permission==='granted')))PR.schedule().catch(()=>{});
+// Auto-update prayer location when the city or country changes (no tap). Skips a city the user picked and never re-prompts for permission.
+async function applyAutoLocation(){try{await reverseGeo()}catch{}try{await PL.refresh()}catch{}
+ const e=$('#pPlace');if(e)e.textContent=placeName();const s2=$('#pSub');if(s2)s2.textContent=placeSub();
+ if(document.getElementById('recite')){PR.schedule().catch(()=>{});return}
+ const h=location.hash.replace(/^#\/?/,'').split('/')[0];
+ if(h==='prayer')prayer();else if(h==='qibla')qibla();else if(!h||h==='quran'||h==='ibadat'||h==='mosques'||h==='ramadan'||h==='tracker'||h==='calendar')route();
+ PR.schedule().catch(()=>{})}
+startAutoLocation({onChange:applyAutoLocation});
 // Re-arm on resume (plans cover 7 days; times shift with location) and let the service worker show anything missed while closed.
 {let last=Date.now();addEventListener('visibilitychange',()=>{if(document.hidden)return;N.wake();if(Date.now()-last>6*36e5&&Object.values(PR.P.alerts).some(Boolean)&&!PR.isNative()&&'Notification' in window&&Notification.permission==='granted'){last=Date.now();PR.schedule().catch(()=>{})}})}
 if('serviceWorker' in navigator&&import.meta.env.PROD){const had=!!navigator.serviceWorker.controller;let reloaded=false;
