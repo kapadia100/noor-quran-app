@@ -9,7 +9,7 @@ import * as N from './notify.js';
 import * as PR from './prayer.js';
 import * as QB from './qibla.js';
 import * as VC from './voice-core.js';
-import {hifzNext,surahMatch,JUZ,JUZN,ayahText,parseRef,validSurah,validJuz,juzRanges,nextPos,clampAdj,highlight,AYAH_COUNTS,TRANS_AUDIO,AUDIO_MODES,ayahClips} from './lib.js';
+import {hifzNext,surahMatch,JUZ,JUZN,ayahText,parseRef,validSurah,validJuz,juzRanges,nextPos,clampAdj,highlight,AYAH_COUNTS,TRANS_AUDIO,AUDIO_MODES,ayahClips,nextRamadan} from './lib.js';
 const API='https://api.alquran.cloud/v1', HAD='https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1';
 const $=s=>document.querySelector(s);let app=$('#app');
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
@@ -33,6 +33,7 @@ import {kick as glide} from './glide.js';
 import * as FW from './follow.js';
 import * as PL from './places.js';
 import {startAutoLocation} from './geo-auto.js';
+import {busyForLiveUpdate,patchLocationUI} from './prayer-live.js';
 import * as NET from './net.js';
 import {chapterId,parseTimings,verse,ayahIndex,segsByAyah,mp3qOf,mp3qUrl,parseMp3q,tidy} from './flow.js';
 import * as SN from './stitch-net.js';
@@ -122,7 +123,7 @@ function prayer(){const ur=S.ui==='ur',T=(e,u)=>ur?u:e;setTitle(T('Prayer Times'
   const box=k===curK&&!info?(()=>{const i=PR.PRAYERS.indexOf(k),nk=k==='isha'?'fajr':PR.PRAYERS[i+1],end=k==='isha'?(pt.fajr>now?pt.fajr:PR.times(new Date(+now+864e5)).fajr):pt[nk];return `<div class="ph-x ph-curbox"><b>${T(`Pray ${pn(k)} now`,`ابھی ${pn(k)} پڑھ لیں`)}</b><small>${T('Ends in','ختم ہونے میں')} <bdi dir="ltr" class="cd" data-at="${+end}"></bdi> · ${k==='fajr'?T('at sunrise','طلوعِ آفتاب پر'):k==='isha'?T('at Fajr','فجر پر'):T(`when ${pn(nk)} starts`,`${pn(nk)} شروع ہونے پر`)} <bdi dir="ltr">${PR.fmt12(end)}</bdi></small></div>`})():'';
   return `<li class="ph-row${info?' info':''}${k===curK?' on cur':''}${k===nextK?' nextp':''}${past?' past':''}" data-k="${k}">${picon(k)}<span class="ph-n"><span class="ph-l1"><b>${pn(k)}</b>${pill}</span><small><span lang="${ur?'en':'ar'}">${ur?PR.PNAME[k][0]:AR[k]}</span></small></span><span class="t"><bdi dir="ltr">${PR.fmt12(pt[k])}</bdi></span>${info?'<span class="ph-c"></span>':`<label class="ph-c sw" title="${T('Alert','الرٹ')}"><input type="checkbox" data-al="${k}" ${P.alerts[k]?'checked':''} aria-label="${pn(k)} ${T('alert','الرٹ')}">${I_('bell')}</label>`}${m?`<em class="ph-x ph-mk">${note} <bdi dir="ltr">${PR.fmt12(m[0]).replace(/ [AP]M$/,'')}–${PR.fmt12(m[1])}</bdi></em>`:''}${box}</li>`};
  const adjRow=k=>`<div class="ph-adj"><span>${pn(k)}</span><button class="btn ghost" data-adj="${k}" data-d="-1" aria-label="${pn(k)} −1">−</button><b>${P.adj[k]>0?'+':''}${P.adj[k]||0}</b><button class="btn ghost" data-adj="${k}" data-d="1" aria-label="${pn(k)} +1">+</button></div>`;
- const tt=()=>{const n=phView==='week'?7:30,rows=[];for(let i=0;i<n;i++){const d=new Date(+now+i*864e5),t=PR.times(d);rows.push(`<tr class="${i?'':'on'}"><th>${gregText(d,ur?'ur':'en',{weekday:'short',day:true})}</th>${PR.PRAYERS.map(k=>`<td>${PR.fmt(t[k])}</td>`).join('')}</tr>`)}
+ const tt=()=>{const n=phView==='week'?7:30,rows=[];for(let i=0;i<n;i++){const d=new Date(+now+i*864e5),t=PR.times(d);rows.push(`<tr class="${i?'':'on'}"><th>${gregText(d,ur?'ur':'en',{weekday:'short',day:true})}</th>${PR.PRAYERS.map(k=>`<td data-pt="${k}">${PR.fmt(t[k])}</td>`).join('')}</tr>`)}
   return `<div class="card ph-tt"><table><thead><tr><th></th>${PR.PRAYERS.map(k=>`<th>${pn(k)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`};
  app.innerHTML=`<section class="ph-hero${isMk?' mk':''}"><div class="ph-dates"><b class="hij" data-hij>${PR.hijri(now,S.ui)}</b><small data-greg>${PR.greg(now,S.ui)}</small></div>
  ${heroAt?`<small class="ph-lbl">${isMk?T('Makrooh time — avoid salah until','مکروہ وقت — نماز سے پرہیز، تک'):T(`${pn(nx.key)} starts in`,`${pn(nx.key)} شروع ہونے میں`)}</small>
@@ -144,9 +145,9 @@ ${(()=>{const st=nState();if(LS.get('nAskDone',0)||!Object.values(P.alerts).some
  <button class="btn" id="sched">${I_('bell')} ${T('Enable / refresh prayer alerts','الرٹس فعال کریں')} (${P.days} days)</button><small id="smsg" class="muted"></small></div></details>`;tick();
  const re=async()=>{PR.saveP();prayer();const r=await PR.schedule().catch(e=>({ok:false,reason:e.message}));const m=$('#smsg');if(m)m.textContent=nMsg(r);if(r.ok)LS.set('nAskDone',1)};
  const msg=(h)=>{const g=$('#gmsg');if(g)g.innerHTML=h};
- const relocate=async(manual)=>{const g=$('#gps');if(!g||g.disabled)return;g.disabled=true;g.classList.add('spin');msg(`<span class="mq-locating">${T('Locating…','لوکیشن معلوم کی جا رہی ہے…')}</span>`);const o=`${P.lat},${P.lng},${P.src}`;
-  try{await PR.locate(manual?{maximumAge:0}:{});P.manual=false;P.method=P.method||'Karachi';const changed=o!==`${P.lat},${P.lng},${P.src}`;const named=await reverseGeo();if(!location.hash.startsWith('#/prayer'))return;if(changed||manual)re();else if(named){const e=$('#pPlace');if(e)e.textContent=placeName();const s2=$('#pSub');if(s2)s2.textContent=placeSub();msg('')}else msg('')}
-  catch(e){if(!$('#gps'))return;const d=/denied/i.test(e.message);msg(`<span class="mq-warn">${d?T('Location permission is off — allow it in your phone/browser settings, or choose a city.','لوکیشن کی اجازت بند ہے — سیٹنگ میں اجازت دیں یا شہر منتخب کریں۔'):T('Could not get your location — showing your saved place.','لوکیشن نہیں مل سکی — محفوظ جگہ کے اوقات۔')}</span> <button class="btn ghost mq-retry" id="pRetry">${T('Retry','دوبارہ کوشش')}</button>`);$('#pRetry').onclick=()=>relocate(true)}
+ const relocate=async(manual)=>{const g=$('#gps');if(!g||g.disabled)return;if(manual){g.disabled=true;g.classList.add('spin');msg(`<span class="mq-locating">${T('Locating…','لوکیشن معلوم کی جا رہی ہے…')}</span>`)}const o=`${P.lat},${P.lng},${P.src}`;
+  try{await PR.locate(manual?{maximumAge:0}:{});P.manual=false;P.method=P.method||'Karachi';const changed=o!==`${P.lat},${P.lng},${P.src}`;const named=await reverseGeo();if(!location.hash.startsWith('#/prayer'))return;if(changed||manual||named){tryLivePatch();if(manual){const r=await PR.schedule().catch(e=>({ok:false,reason:e.message}));const m=$('#smsg');if(m)m.textContent=nMsg(r);if(r.ok)LS.set('nAskDone',1)}msg('')}else msg('')}
+  catch(e){if(!$('#gps')||!manual)return;const d=/denied/i.test(e.message);msg(`<span class="mq-warn">${d?T('Location permission is off — allow it in your phone/browser settings, or choose a city.','لوکیشن کی اجازت بند ہے — سیٹنگ میں اجازت دیں یا شہر منتخب کریں۔'):T('Could not get your location — showing your saved place.','لوکیشن نہیں مل سکی — محفوظ جگہ کے اوقات۔')}</span> <button class="btn ghost mq-retry" id="pRetry">${T('Retry','دوبارہ کوشش')}</button>`);$('#pRetry').onclick=()=>relocate(true)}
   finally{const b=$('#gps');if(b){b.disabled=false;b.classList.remove('spin')}}};
  $('#gps').onclick=()=>relocate(true);
  {const na=$('#nAsk');if(na)na.parentElement.append(na);const on=$('#nAskOn'),no=$('#nAskNo');if(no)no.onclick=()=>{LS.set('nAskDone',1);$('#nAsk')?.remove()};if(on)on.onclick=async()=>{const r=await nArm(null);const a=$('#nAsk');if(a){LS.set('nAskDone',1);a.querySelector('small').textContent=nMsg(r);a.querySelector('.ntf-ab').remove();setTimeout(()=>a.remove(),4000)}}}
@@ -527,11 +528,35 @@ if(S.aotd&&(PR.isNative()||('Notification' in window&&Notification.permission===
 // Re-arm alerts on launch only if permission was already granted (no permission prompt without a user gesture).
 if(Object.values(PR.P.alerts).some(Boolean)&&(PR.isNative()||('Notification' in window&&Notification.permission==='granted')))PR.schedule().catch(()=>{});
 // Auto-update prayer location when the city or country changes (no tap). Skips a city the user picked and never re-prompts for permission.
+// The visible page is patched in place — never a full route()/prayer()/qibla() rebuild, so there is no flicker.
+function livePatchData(){const P=PR.P,ur=S.ui==='ur',T=(e,u)=>ur?u:e,now=new Date(),pt=PR.times(),nx=PR.next(),hs=PR.headerState(pt,now,nx);
+ const FIVE=['fajr','dhuhr','asr','maghrib','isha'];let prev=null;for(const k of FIVE)if(pt[k]<=now)prev=pt[k];if(!prev)prev=PR.times(new Date(+now-864e5)).isha;
+ let curK='isha';for(const k of PR.PRAYERS)if(pt[k]<=now)curK=k;const nextK=PR.PRAYERS.find(k=>pt[k]>now)||'fajr';
+ const isMk=hs?.mode==='makrooh',heroAt=isMk?hs.until:nx?.time,heroFrom=isMk?hs.from:prev;
+ const times={};for(const k of PR.PRAYERS)times[k]={text:PR.fmt(pt[k]),text12:PR.fmt12(pt[k]),past:pt[k]<=now&&k!==curK,at:+pt[k]};
+ const mk={};if(document.querySelector('.ph-mk')){const ranges={sunrise:[pt.sunrise,new Date(+pt.sunrise+PR.MAKROOH.afterSunrise*6e4)],dhuhr:[new Date(+pt.dhuhr-PR.MAKROOH.beforeDhuhr*6e4),pt.dhuhr],maghrib:[new Date(+pt.maghrib-PR.MAKROOH.beforeMaghrib*6e4),pt.maghrib]};
+  for(const[k,m]of Object.entries(ranges))mk[k]=`${PR.fmt12(m[0]).replace(/ [AP]M$/,'')}–${PR.fmt12(m[1])}`}
+ let timetable=null;const tb=document.querySelector('.ph-tt tbody');if(tb){const n=tb.rows.length;timetable=[...Array(n)].map((_,i)=>{const d=new Date(+now+i*864e5),t=PR.times(d);return PR.PRAYERS.map(k=>PR.fmt(t[k]))})}
+ let ramadan=null;if(document.querySelector('table.rt tbody')){const R=nextRamadan(new Date(),+P.hijriAdj||0);ramadan=R.days.map(({date})=>{const t=PR.times(date);return{fajr:PR.fmt12(t.fajr),maghrib:PR.fmt12(t.maghrib)}})}
+ const q=QB.bearing(+P.lat,+P.lng),km=QB.distKm(+P.lat,+P.lng),dec=QB.declination(+P.lat,+P.lng),fj=hs&&hs.mode==='current';
+ const badge=isMk?T('Makrooh time','مکروہ وقت'):fj?T('Current prayer','موجودہ نماز'):nx?T('Next prayer','اگلی نماز'):T('Now','اب')+' · '+pn(curK);
+ let endAt=null;if(curK!=='sunrise'){const nk=curK==='isha'?'fajr':PR.PRAYERS[PR.PRAYERS.indexOf(curK)+1];const end=curK==='isha'?(pt.fajr>now?pt.fajr:PR.times(new Date(+now+864e5)).fajr):pt[nk];endAt=+end}
+ return{place:placeName(),placeSub:placeSub(),times,currentKey:curK,nextKey:nextK,
+  next:nx?{key:nx.key,name:pn(nx.key),timeText:PR.fmt12(nx.time),at:+nx.time}:null,
+  hero:heroAt?{label:isMk?T('Makrooh time — avoid salah until','مکروہ وقت — نماز سے پرہیز، تک'):T(`${pn(nx.key)} starts in`,`${pn(nx.key)} شروع ہونے میں`),title:isMk?PR.fmt12(hs.until):pn(nx.key),timeText:isMk?'':PR.fmt12(nx.time),at:+heroAt,from:+heroFrom,makrooh:!!isMk,width:heroFrom&&heroAt?Math.max(0,Math.min(100,100*(now-heroFrom)/(heroAt-heroFrom))):0}:null,
+  badge,endAt,makrooh:Object.keys(mk).length?mk:null,timetable,ramadan,
+  qibla:document.getElementById('qf')?{place:placeName(),coords:`${(+P.lat).toFixed(2)}°, ${(+P.lng).toFixed(2)}°`,km:Math.round(km).toLocaleString('en'),bearing:`${q.toFixed(1)}°`,q,dec,
+   note:T(`Qibla ${q.toFixed(1)}° clockwise from true north (shortest path to the Kaaba). Compass corrected for magnetic declination ${dec>=0?'+':''}${dec.toFixed(1)}°.`,`قبلہ حقیقی شمال سے گھڑی کی سمت ${q.toFixed(1)}° (کعبہ تک مختصر ترین راستہ)۔ کمپاس میں مقناطیسی انحراف ${dec>=0?'+':''}${dec.toFixed(1)}° درست کیا گیا ہے۔`)}:null,
+  cityValue:P.src==='gps'?'':undefined}}
+let pendingLive=false,pendingTimer=null;
+function tryLivePatch(){if(busyForLiveUpdate(document,{hidden:document.hidden,active:document.activeElement})){pendingLive=true;if(!pendingTimer)pendingTimer=setTimeout(()=>{pendingTimer=null;tryLivePatch()},500);return{ok:false,reason:'busy'}}
+ pendingLive=false;if(pendingTimer){clearTimeout(pendingTimer);pendingTimer=null}
+ const r=patchLocationUI(document,livePatchData());
+ if(window.__mqRefresh&&document.getElementById('ml'))window.__mqRefresh();
+ if(document.querySelector('.cd'))tick();
+ return{ok:true,...r}}
 async function applyAutoLocation(){try{await reverseGeo()}catch{}try{await PL.refresh()}catch{}
- const e=$('#pPlace');if(e)e.textContent=placeName();const s2=$('#pSub');if(s2)s2.textContent=placeSub();
- if(document.getElementById('recite')){PR.schedule().catch(()=>{});return}
- const h=location.hash.replace(/^#\/?/,'').split('/')[0];
- if(h==='prayer')prayer();else if(h==='qibla')qibla();else if(!h||h==='quran'||h==='ibadat'||h==='mosques'||h==='ramadan'||h==='tracker'||h==='calendar')route();
+ tryLivePatch();
  PR.schedule().catch(()=>{})}
 startAutoLocation({onChange:applyAutoLocation});
 // Re-arm on resume (plans cover 7 days; times shift with location) and let the service worker show anything missed while closed.
