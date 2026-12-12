@@ -26,8 +26,8 @@ describe('store-prep config',()=>{
   expect(Buffer.compare(web,ios)).toBe(0)});
  it('tajweed surah files are in the service-worker shell and the cache name moved past v101',()=>{
   const sw=read('public/sw.js');
-  expect(sw).toMatch(/const C='qsafar-v102'/);
-  expect(sw).not.toMatch(/qsafar-v101/);
+  expect(sw).toMatch(/const C='qsafar-v103'/);
+  expect(sw).not.toMatch(/qsafar-v102/);
   expect(sw).toMatch(/offline\/tj\/\$\{i\+1\}\.json/);
   expect(sw).toMatch(/\{length:114\}/);
   const n=(sw.match(/offline\/tj\//g)||[]).length;
