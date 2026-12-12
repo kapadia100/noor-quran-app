@@ -1,7 +1,24 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Quran Safar</title><meta name="description" content="Quran Safar: read the Holy Quran in Arabic with Urdu, English and 100+ translations, tafsir, audio recitation, hadith, prayer times, Qibla and Hijri date. Works offline."><meta name="theme-color" content="#1B2118"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Quran Safar"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=71"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=71"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=71"><link rel="icon" href="favicon.ico?v=71" sizes="any">
 
-  <script type="module" crossorigin src="/noor-quran-app/assets/index-BYMuZyHa.js"></script>
+<script>
+/* Start-up watchdog: if the app has not drawn anything (a stale or broken cache, a script that failed to load), clear the app's own caches and service worker once and reload. If it is still blank, show a Reload button instead of an empty screen. Nothing the user saved is touched. */
+(function(){
+ var done=false;
+ function blank(){var a=document.getElementById('app');return !a||(!a.children.length&&!(a.textContent||'').replace(/\s+/g,''))}
+ function tried(){return String(window.name||'').indexOf('qsr1')>-1}
+ function mark(){try{window.name=String(window.name||'')+' qsr1'}catch(e){}}
+ function wipe(){var p=[];try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
+  try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('qsafar-')===0}).map(function(k){return caches.delete(k)}))}))}catch(e){}
+  return Promise.all(p.map(function(x){return x.catch(function(){})}))}
+ function reset(){wipe().then(function(){location.reload()},function(){location.reload()})}
+ function show(){var a=document.getElementById('app');if(!a||!blank())return;a.innerHTML='<div style="padding:32px 20px;text-align:center;font:16px/1.5 -apple-system,system-ui,sans-serif"><h2>Quran Safar</h2><p>The app could not start. Please tap Reload.<br>\u0627\u06cc\u067e \u0634\u0631\u0648\u0639 \u0646\u06c1\u06cc\u06ba \u06c1\u0648 \u0633\u06a9\u06cc\u06ba\u06d4 Reload \u062f\u0628\u0627\u0626\u06cc\u06ba\u06d4</p><p><button id="qsReload" style="font-size:18px;padding:12px 28px;border-radius:12px;border:0;background:#2f6f4f;color:#fff">Reload</button></p></div>';document.getElementById('qsReload').onclick=reset}
+ function check(){if(done||!blank())return;done=true;if(tried()){show();return}mark();reset()}
+ addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName&&(t.tagName==='SCRIPT'||t.tagName==='LINK'))setTimeout(check,300)},true);
+ setTimeout(check,10000);
+})();
+</script>
+  <script type="module" crossorigin src="/noor-quran-app/assets/index-QAKxUfGD.js"></script>
   <link rel="stylesheet" crossorigin href="/noor-quran-app/assets/index-C4K1LLat.css">
 </head><body><header><button id="back" aria-label="Back" data-i="back"></button><h1 id="title">Quran Safar</h1><span id="netPill" class="net-pill" hidden role="status"></span><button id="lang" title="Language">اردو</button><button id="theme" title="Dark mode" aria-label="Theme" data-i="sun"></button></header>
 <main id="app"></main>
