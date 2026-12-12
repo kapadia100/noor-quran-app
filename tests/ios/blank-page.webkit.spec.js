@@ -16,3 +16,6 @@ test('webkit: a stale or broken cached shell is never served while the network w
  // poison the current shell cache with a broken page, as a bad earlier release would have left it
  await page.evaluate(async()=>{const k=(await caches.keys()).find(x=>x.startsWith('qsafar-'));const c=await caches.open(k);await c.put('./',new Response('<html><body>broken</body></html>',{headers:{'content-type':'text/html'}}));await c.put('./index.html',new Response('<html><body>broken</body></html>',{headers:{'content-type':'text/html'}}))});
  await page.goto('./');await page.waitForFunction(()=>document.getElementById('app')?.innerHTML.length>2000,null,{timeout:20000})});
+test('webkit: the start-up splash is gone once the app draws (no white or black screen while loading)',async({page})=>{
+ await page.goto('./');await page.waitForFunction(()=>document.getElementById('app')?.innerHTML.length>2000,null,{timeout:20000});
+ await expect(page.locator('#qsBoot')).toHaveCount(0,{timeout:3000})});

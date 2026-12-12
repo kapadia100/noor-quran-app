@@ -35,6 +35,6 @@ describe('safe storage',()=>{
   const s=readFileSync(new URL('../../src/sharecards.js',import.meta.url),'utf8');expect(s).not.toMatch(/\(\?<[=!]/)});
  it('service worker takes over at once, drops old caches, and survives a missing precache file',()=>{
   const sw=readFileSync(new URL('../../public/sw.js',import.meta.url),'utf8');
-  expect(sw).toContain('skipWaiting()');expect(sw).toContain('clients.claim()');expect(sw).toContain("startsWith('qsafar-')");expect(sw).toContain('Promise.allSettled(SHELL.map');
+  expect(sw).toContain('skipWaiting()');expect(sw).toContain('clients.claim()');expect(sw).toContain("startsWith('qsafar-')");expect(sw).toContain('settle(c,CORE)');expect(sw).toContain('offlinePage()');expect(sw).toMatch(/const res=await fetch\(r\);/);expect(sw).toContain('try{handle(e)}catch');expect(sw).toContain('navigationPreload.disable()');
   const m=readFileSync(new URL('../../src/main.js',import.meta.url),'utf8');expect(m).toContain("addEventListener('controllerchange'");expect(m).toContain("updateViaCache:'none'")})
 });
