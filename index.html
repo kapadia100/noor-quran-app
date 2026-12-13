@@ -22,7 +22,7 @@
  function fail(){if(done||!blank())return;done=true;if(tried()||navigator.onLine===false){showReload();return}mark();reset()}
  function gone(){var b=boot();if(b&&b.parentNode)b.parentNode.removeChild(b)}
  /* has the app script finished downloading? true / false / null (cannot tell) */
- function downloaded(){try{var s=document.querySelector('script[type="module"][src]');if(!s||!performance.getEntriesByType)return null;var rs=performance.getEntriesByType('resource');for(var i=0;i<rs.length;i++)if(rs[i].name===s.src)return rs[i].responseEnd>0&&(rs[i].transferSize>0||rs[i].decodedBodySize>0||rs[i].responseStatus===200);return false}catch(e){return null}}
+ function downloaded(){try{var s=document.querySelector('script[type="module"][src]');if(!s||!performance.getEntriesByType)return null;var rs=performance.getEntriesByType('resource');for(var i=0;i<rs.length;i++)if(rs[i].name===s.src)return rs[i].responseEnd>0;return false}catch(e){return null}}
  var iv=setInterval(function(){
   if(!blank()){clearInterval(iv);try{mo&&mo.disconnect()}catch(e){}gone();return}
   if(done)return;var s=(Date.now()-t0)/1000;

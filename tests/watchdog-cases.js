@@ -39,6 +39,13 @@ export function watchdogCases(test,expect){
    expect(await mark(page)).not.toBeNull();expect(await page.locator('#qsBoot').evaluate(e=>+getComputedStyle(e).opacity)).toBe(1);
    await page.unroute('**/assets/index-*.js');await page.click('#qsReload');await page.waitForFunction(drawn,null,{timeout:20000});
    expect(await page.locator('#qsBoot').count()).toBe(0);expect(await page.locator('#qsReload').count()).toBe(0)});
+  test('real failure, app script runs but draws nothing (blank screen): one automatic repair first, then Reload, and Reload works',async({page})=>{
+   let loads=0;await page.route('**/assets/index-*.js',r=>{loads++;return r.fulfill({status:200,contentType:'text/javascript',body:'/* runs, draws nothing */'})});
+   await page.goto('./',{waitUntil:'commit'});await expect(page.locator('#qsReload')).toBeVisible({timeout:40000});
+   expect(loads).toBeGreaterThanOrEqual(2); // the page was reloaded once by the automatic repair before Reload was offered
+   expect(await mark(page)).not.toBeNull();
+   await page.unroute('**/assets/index-*.js');await page.click('#qsReload');await page.waitForFunction(drawn,null,{timeout:20000});
+   expect(await page.locator('#qsBoot').count()).toBe(0)});
   test('real failure, app script crashes while starting: Reload shows within seconds and works',async({page})=>{
    await page.route('**/assets/index-*.js',r=>r.fulfill({status:200,contentType:'text/javascript',body:'throw new Error("boom");'}));
    await page.goto('./',{waitUntil:'commit'});await expect(page.locator('#qsReload')).toBeVisible({timeout:20000});

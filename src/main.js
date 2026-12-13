@@ -549,9 +549,9 @@ function livePatchData(){const P=PR.P,ur=S.ui==='ur',T=(e,u)=>ur?u:e,now=new Dat
   qibla:document.getElementById('qf')?{place:placeName(),coords:`${(+P.lat).toFixed(2)}°, ${(+P.lng).toFixed(2)}°`,km:Math.round(km).toLocaleString('en'),bearing:`${q.toFixed(1)}°`,q,dec,
    note:T(`Qibla ${q.toFixed(1)}° clockwise from true north (shortest path to the Kaaba). Compass corrected for magnetic declination ${dec>=0?'+':''}${dec.toFixed(1)}°.`,`قبلہ حقیقی شمال سے گھڑی کی سمت ${q.toFixed(1)}° (کعبہ تک مختصر ترین راستہ)۔ کمپاس میں مقناطیسی انحراف ${dec>=0?'+':''}${dec.toFixed(1)}° درست کیا گیا ہے۔`)}:null,
   cityValue:P.src==='gps'?'':undefined}}
-let pendingLive=false,pendingTimer=null;
-function tryLivePatch(){if(busyForLiveUpdate(document,{hidden:document.hidden,active:document.activeElement})){pendingLive=true;if(!pendingTimer)pendingTimer=setTimeout(()=>{pendingTimer=null;tryLivePatch()},500);return{ok:false,reason:'busy'}}
- pendingLive=false;if(pendingTimer){clearTimeout(pendingTimer);pendingTimer=null}
+let pendingTimer=null;
+function tryLivePatch(){if(busyForLiveUpdate(document,{hidden:document.hidden,active:document.activeElement})){if(!pendingTimer)pendingTimer=setTimeout(()=>{pendingTimer=null;tryLivePatch()},500);return{ok:false,reason:'busy'}}
+ if(pendingTimer){clearTimeout(pendingTimer);pendingTimer=null}
  const r=patchLocationUI(document,livePatchData());
  if(window.__mqRefresh&&document.getElementById('ml'))window.__mqRefresh();
  if(document.querySelector('.cd'))tick();
