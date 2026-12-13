@@ -30,7 +30,11 @@ describe('safe storage',()=>{
   store.setItem('a','1');expect(data.get('a')).toBe('1');expect(store.getItem('a')).toBe('1')});
  it('main.js loads it right after the TTS guard, before everything else, and index.html has the start-up watchdog',()=>{
   const m=readFileSync(new URL('../../src/main.js',import.meta.url),'utf8');expect(m.startsWith("import './tts-guard.js';\nimport './safe-storage.js';")).toBe(true);
-  const h=readFileSync(new URL('../../index.html',import.meta.url),'utf8');expect(h).toContain('Start-up watchdog');expect(h).toContain("indexOf('qsafar-')===0")});
+  const h=readFileSync(new URL('../../index.html',import.meta.url),'utf8');expect(h).toContain('Start-up watchdog');expect(h).toContain("indexOf('qsafar-')===0");
+  // v105: the splash fades in only after 1.5 s; the repair needs a real failure signal; a slow download is never a failure
+  expect(h).toContain('animation:qsb .3s ease 1.5s');expect(h).toContain('function downloaded()');expect(h).toContain('Still loading');expect(h).toContain('s>=60)fail()');expect(h).not.toContain('setTimeout(check,8000)');
+  const sw=readFileSync(new URL('../../public/sw.js',import.meta.url),'utf8');expect(sw).toContain("e.data==='fill'");expect(sw).toContain('async function appAssets()');expect(sw).toContain('ignoreSearch:true,ignoreVary:true');expect(sw).toContain('...await appAssets(),...SHELL');
+  expect(m).toContain("postMessage('fill')")});
  it('no regex lookbehind in source (breaks older iPhones)',()=>{
   const s=readFileSync(new URL('../../src/sharecards.js',import.meta.url),'utf8');expect(s).not.toMatch(/\(\?<[=!]/)});
  it('service worker takes over at once, drops old caches, and survives a missing precache file',()=>{
