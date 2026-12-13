@@ -32,7 +32,7 @@ describe('safe storage',()=>{
   const m=readFileSync(new URL('../../src/main.js',import.meta.url),'utf8');expect(m.startsWith("import './tts-guard.js';\nimport './safe-storage.js';")).toBe(true);
   const h=readFileSync(new URL('../../index.html',import.meta.url),'utf8');expect(h).toContain('Start-up watchdog');expect(h).toContain("indexOf('qsafar-')===0");
   // v105: the splash fades in only after 1.5 s; the repair needs a real failure signal; a slow download is never a failure
-  expect(h).toContain('animation:qsb .3s ease 1.5s');expect(h).toContain('function downloaded()');expect(h).toContain('Still loading');expect(h).toContain('s>=60)fail()');expect(h).not.toContain('setTimeout(check,8000)');
+  expect(h).toContain('animation:qsb .3s ease 1.5s');expect(h).toContain('id="qsBoot" style="opacity:0;');expect(h).toContain('function downloaded()');expect(h).toContain('Still loading');expect(h).toContain('s>=60)fail()');expect(h).not.toContain('setTimeout(check,8000)');
   const sw=readFileSync(new URL('../../public/sw.js',import.meta.url),'utf8');expect(sw).toContain("e.data==='fill'");expect(sw).toContain('async function appAssets()');expect(sw).toContain('ignoreSearch:true,ignoreVary:true');expect(sw).toContain('...await appAssets(),...SHELL');
   expect(m).toContain("postMessage('fill')")});
  it('no regex lookbehind in source (breaks older iPhones)',()=>{

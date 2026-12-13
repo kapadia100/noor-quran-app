@@ -2,7 +2,7 @@
 // never on a normal or merely slow start, and the automatic repair (clear caches + reload) must never run on a normal open.
 // Shared by the Chromium (tests/e2e) and WebKit (tests/ios) specs.
 const drawn=()=>(document.getElementById('app')?.innerHTML.length||0)>2000;
-const SAMPLER=()=>{window.__wd={maxOp:0,btn:false,msg:''};setInterval(()=>{const b=document.getElementById('qsBoot');if(b)window.__wd.maxOp=Math.max(window.__wd.maxOp,+getComputedStyle(b).opacity);if(document.getElementById('qsReload'))window.__wd.btn=true;window.__wd.msg=document.getElementById('qsBootMsg')?.textContent||window.__wd.msg},25)};
+const SAMPLER=()=>{window.__wd={maxOp:0,btn:false,msg:''};setInterval(()=>{const b=document.getElementById('qsBoot');if(b)window.__wd.maxOp=Math.max(window.__wd.maxOp,+getComputedStyle(b).opacity);if(document.getElementById('qsReload'))window.__wd.btn=true;window.__wd.msg=document.getElementById('qsBootMsg')?.textContent||window.__wd.msg},4)};
 const mark=page=>page.evaluate(()=>sessionStorage.getItem('qsr104'));
 const sentinel=async page=>{await page.goto('./icon.svg');await page.evaluate(()=>caches.open('qsafar-sentinel'))};
 const hasSentinel=page=>page.evaluate(async()=>(await caches.keys()).includes('qsafar-sentinel'));
