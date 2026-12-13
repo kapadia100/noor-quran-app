@@ -51,7 +51,7 @@ function pcard(nx0){const n=new Date(),pt=PR.times(n),cur=nowPrayer(),y=PR.times
  const mk=hs&&hs.mode==='makrooh',fj=hs&&hs.mode==='current',nx=hs&&!mk?{key:hs.key,time:hs.time}:null;
  const from=fj?hs.from:(pt[cur]<=n?pt[cur]:y[cur]),pct=nx?Math.max(0,Math.min(100,100*(n-from)/(nx.time-from))):0;
  const hl=fj?'fajr':mk?(hs.kind==='sunrise'?'sunrise':null):cur;
- const cell=k=>{const[t,ap]=PR.fmt12(pt[k]).split(' ');const st=k===hl?'cur':(nx&&!fj&&nx.key===k?'nx':(pt[k]<n&&k!==hl?'past':''));return `<div class="pc-i ${st}"><span class="pc-ic">${I.icon(PIC[k])}</span><b>${C.pn(k)}</b><span class="pc-t">${t}<small>${ap||''}</small></span></div>`};
+ const cell=k=>{const[t,ap]=PR.fmt12(pt[k]).split(' ');const st=k===hl?'cur':(nx&&!fj&&nx.key===k?'nx':(pt[k]<n&&k!==hl?'past':''));return `<div class="pc-i ${st}" data-k="${k}"><span class="pc-ic">${I.icon(PIC[k])}</span><b>${C.pn(k)}</b><span class="pc-t">${t}<small>${ap||''}</small></span></div>`};
  const MKN={sunrise:['After sunrise','طلوعِ آفتاب'],zawal:['Zawal','زوال'],sunset:['Before sunset','غروبِ آفتاب']};
  return `<a class="pcard${mk?' pc-mk':''}" href="#/prayer" id="homePrayer" aria-label="${tt('Prayer times','اوقاتِ نماز')}">${I.mosqueArt}
   <div class="pc-top"><span class="pc-badge"><i></i>${mk?tt('Makrooh time','مکروہ وقت'):fj?tt('Current prayer','موجودہ نماز'):nx?tt('Next prayer','اگلی نماز'):tt('Now','اب')+' · '+C.pn(cur)}</span><span class="pc-loc" title="${tt('Location — change','مقام — تبدیل کریں')}: ${esc(PL.label())}">${I.icon('pin')}<span class="pc-place" data-place>${esc(PL.label())}</span></span></div>
@@ -324,7 +324,7 @@ export function calendar(off=0){C.setTitle(tt('Islamic calendar','اسلامی �
 
 // ---------- Ramadan: sehri/iftar + fasting tracker ----------
 export function ramadan(){C.setTitle(tt('Ramadan','رمضان'));const adj=+PR.P.hijriAdj||0;const R=L.nextRamadan(new Date(),adj);const F=LS.get('fasts_'+R.hy,{});const today=ymd(new Date());
- const rows=R.days.map(({date,hd})=>{const pt=PR.times(date);return `<tr class="${ymd(date)===today?'on':''}"><th>${hd}</th><td>${DT.gregText(date,ur()?'ur':'en',{day:true,month:'short',weekday:'short'})}</td><td>${PR.fmt12(pt.fajr)}</td><td>${PR.fmt12(pt.maghrib)}</td><td><input type="checkbox" data-f="${hd}" aria-label="Fasted day ${hd}" ${F[hd]?'checked':''}></td></tr>`}).join('');
+ const rows=R.days.map(({date,hd})=>{const pt=PR.times(date);return `<tr class="${ymd(date)===today?'on':''}"><th>${hd}</th><td>${DT.gregText(date,ur()?'ur':'en',{day:true,month:'short',weekday:'short'})}</td><td data-pt="fajr">${PR.fmt12(pt.fajr)}</td><td data-pt="maghrib">${PR.fmt12(pt.maghrib)}</td><td><input type="checkbox" data-f="${hd}" aria-label="Fasted day ${hd}" ${F[hd]?'checked':''}></td></tr>`}).join('');
  const n=Object.values(F).filter(Boolean).length;const start=R.days[0]?.date;const inD=start?Math.ceil((start-new Date())/864e5):0;
  app().innerHTML=`<div class="card c"><b>${I_('ramadan')} ${tt(`Ramadan ${R.hy} AH`,`رمضان ${R.hy} ھ`)}</b><br><small class="muted">${inD>0?tt(`Starts in ~${inD} days (${start.toDateString()})`,`تقریباً ${inD} دن میں`):tt('Ramadan Mubarak','رمضان مبارک')} · ${I_('pin')} <span data-place>${esc(PL.label())}</span></small><p>${tt('Fasts kept','روزے رکھے')}: <b id="fN">${n}</b>/${R.days.length}</p><div class="prog"><i style="width:${n/R.days.length*100}%"></i></div></div>
  <p class="muted">${tt('Sehri ends at Fajr; Iftar at Maghrib (your prayer settings). Many people stop eating a few minutes earlier for caution.','سحری فجر پر ختم؛ افطار مغرب پر (آپ کی نماز کی ترتیبات کے مطابق)۔')}</p>
@@ -375,6 +375,7 @@ export async function mosques(){C.setTitle(tt('Mosque Finder','مسجد فائن
   if(warn){const n=L;if(n){n.insertAdjacentHTML('beforeend',` <button class="btn ghost mq-retry" id="mLocRetry">${I_('gps')} ${tt('Retry','دوبارہ کوشش')}</button>`);$('#mLocRetry').onclick=locate}return}
   if(o.lat!==PR.P.lat||o.lng!==PR.P.lng||!M.cached(PR.P.lat,PR.P.lng,rad))await run();follow()};
  $('#mGps').onclick=locate;
+ window.__mqRefresh=()=>{if(document.getElementById('ml'))run()};
  run();locate()}
 
 // ---------- hifz setup ----------

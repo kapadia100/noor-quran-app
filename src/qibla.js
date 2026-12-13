@@ -20,8 +20,8 @@ const tick=()=>{let s='';for(let a=0;a<360;a+=5){const m=a%30===0,r1=m?126:a%10=
  return s+[['N',0],['E',90],['S',180],['W',270]].map(([t,a])=>`<text x="150" y="48" transform="rotate(${a} 150 150)" class="tc${t==='N'?' tN':''}">${t}</text>`).join('')};
 
 export function render(app,{P,ur,icon,esc}){const tt=(e,u)=>ur?u:e,q=bearing(+P.lat,+P.lng),km=distKm(+P.lat,+P.lng),dec=declination(+P.lat,+P.lng);
- app.innerHTML=`<div class="qf" id="qf">
- <div class="qf-loc card"><span>${icon('pin')} <b data-place>${esc(PL.label())}</b><small class="muted" dir="ltr">${(+P.lat).toFixed(2)}°, ${(+P.lng).toFixed(2)}°</small></span><span class="qf-km"><b>${Math.round(km).toLocaleString('en')}</b> <small>${tt('km to Makkah','کلومیٹر مکہ تک')}</small></span></div>
+ app.innerHTML=`<div class="qf" id="qf" data-dec="${dec}">
+ <div class="qf-loc card"><span>${icon('pin')} <b data-place>${esc(PL.label())}</b><small class="muted" dir="ltr" data-qf-coords>${(+P.lat).toFixed(2)}°, ${(+P.lng).toFixed(2)}°</small></span><span class="qf-km"><b data-qf-km>${Math.round(km).toLocaleString('en')}</b> <small>${tt('km to Makkah','کلومیٹر مکہ تک')}</small></span></div>
  <div class="qf-wrap"><div class="qf-ptr" aria-hidden="true"></div>
   <div class="qf-dial" id="dial"><svg viewBox="0 0 300 300" aria-hidden="true"><defs><radialGradient id="qfg" cx="50%" cy="45%" r="60%"><stop offset="0" class="qs0"/><stop offset="1" class="qs1"/></radialGradient></defs>
    <g id="qrot" transform="rotate(0 150 150)"><circle cx="150" cy="150" r="146" class="qring"/><circle cx="150" cy="150" r="118" fill="url(#qfg)" class="qin"/>${tick()}
@@ -33,12 +33,14 @@ export function render(app,{P,ur,icon,esc}){const tt=(e,u)=>ur?u:e,q=bearing(+P.
  <small class="muted qf-note">${tt(`Qibla ${q.toFixed(1)}° clockwise from true north (shortest path to the Kaaba). Compass corrected for magnetic declination ${dec>=0?'+':''}${dec.toFixed(1)}°.`,`قبلہ حقیقی شمال سے گھڑی کی سمت ${q.toFixed(1)}° (کعبہ تک مختصر ترین راستہ)۔ کمپاس میں مقناطیسی انحراف ${dec>=0?'+':''}${dec.toFixed(1)}° درست کیا گیا ہے۔`)}</small></div>`;
  const $=s=>app.querySelector(s),dial=$('#dial'),qf=$('#qf'),hd=$('#hd'),cal=$('#qcal');
  const rot=$('#qrot'),ki=$('#qki');let shown=null,target=null,raf=0,ok=false,gotAbs=false,t0=0;
+ const qOf=()=>{const el=$('#qk'),v=el&&el.dataset.q;return v!=null&&v!==''?+v:q};
+ const decOf=()=>{const el=$('#qf'),v=el&&el.dataset.dec;return v!=null&&v!==''?+v:dec};
  const draw=()=>{raf=0;if(!dial.isConnected||target==null)return;
   shown=shown==null?target:shown+diff(target,((shown%360)+360)%360)*0.25; // low-pass on unwrapped angle
   if(Math.abs(diff(target,((shown%360)+360)%360))>0.05)raf=requestAnimationFrame(draw);
-  const H=((shown%360)+360)%360;rot.setAttribute('transform',`rotate(${(-H).toFixed(2)} 150 150)`);ki.setAttribute('transform',`rotate(${(H-q).toFixed(2)} 150 6)`);
+  const Q=qOf(),H=((shown%360)+360)%360;rot.setAttribute('transform',`rotate(${(-H).toFixed(2)} 150 150)`);ki.setAttribute('transform',`rotate(${(H-Q).toFixed(2)} 150 6)`);
   dial.dataset.h=H.toFixed(2);
-  const d=diff(q,H),a=Math.abs(d),now=a<=3;
+  const d=diff(Q,H),a=Math.abs(d),now=a<=3;
   if(now!==ok){ok=now;qf.classList.toggle('ok',ok);if(ok&&navigator.vibrate)try{navigator.vibrate([40,60,40])}catch{}}
   hd.textContent=ok?tt('✓ Facing Qibla','✓ رخ قبلہ کی طرف ہے'):(d>0?tt(`Turn right ${a.toFixed(0)}°`,`دائیں ${a.toFixed(0)}° مڑیں`):tt(`Turn left ${a.toFixed(0)}°`,`بائیں ${a.toFixed(0)}° مڑیں`));
   qf.classList.toggle('near',!ok&&a<=20)};
@@ -46,7 +48,7 @@ export function render(app,{P,ur,icon,esc}){const tt=(e,u)=>ur?u:e,q=bearing(+P.
   if(e.webkitCompassHeading!=null&&e.webkitCompassHeading>=0){h=e.webkitCompassHeading;const acc=e.webkitCompassAccuracy;cal.hidden=!(acc<0||acc>25)} // iOS: magnetic, already screen-independent of alpha
   else if(e.alpha!=null&&(e.absolute||e.type==='deviceorientationabsolute')){h=(360-e.alpha)%360;gotAbs=true;cal.hidden=true}
   if(h==null){if(Date.now()-t0>2500&&!gotAbs)cal.hidden=false;return}
-  h=trueHeading(h,dec,screenAngle());target=h;if(!raf)raf=requestAnimationFrame(draw)};
+  h=trueHeading(h,decOf(),screenAngle());target=h;if(!raf)raf=requestAnimationFrame(draw)};
  const off=()=>{if(raf)cancelAnimationFrame(raf);raf=0;removeEventListener('deviceorientationabsolute',on);removeEventListener('deviceorientation',on)};
  const G='qiblaMotion',btns=$('#qbtns');let started=false;
  const listen=()=>{off();t0=Date.now();qf.classList.add('live');if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',on);addEventListener('deviceorientation',on)};
