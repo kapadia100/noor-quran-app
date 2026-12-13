@@ -2,7 +2,7 @@
 <title>Quran Safar</title><meta name="description" content="Quran Safar: read the Holy Quran in Arabic with Urdu, English and 100+ translations, tafsir, audio recitation, hadith, prayer times, Qibla and Hijri date. Works offline."><meta name="theme-color" content="#1B2118"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Quran Safar"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=71"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=71"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=71"><link rel="icon" href="favicon.ico?v=71" sizes="any">
 
 <script>
-/* Start-up watchdog (v105). While the app starts, a dark "Quran Safar" splash covers the screen, but only if the start is slow (it fades in after 1.5 s, so a normal fast start never shows it, not even for a flash). The Reload button and the automatic repair are for a REAL failure only: the app script failed to load, crashed while starting, was downloaded but did not start, or nothing happened for a full minute. A slow network that is still downloading is never treated as a failure: the splash just says it is still loading, and everything disappears the moment the app draws. The repair (clear the app's own caches and service worker, then reload) runs at most once per two minutes and only after a real failure. Nothing the user saved is touched. */
+/* Start-up watchdog (v105). While the app starts, a dark "Quran Safar" splash covers the screen, but only if the start is slow (it fades in after 1.5 s, so a normal fast start never shows it, not even for a flash). The Reload button and the automatic repair are for a REAL failure only: the app script failed to load, crashed while starting, was downloaded but did not start, or nothing at all happened for a full minute. A slow network that is still downloading is never treated as a failure: the splash just says it is still loading, and everything disappears the moment the app draws. The repair (clear the app's own caches and service worker, then reload) runs at most once per two minutes and only after a real failure. Nothing the user saved is touched. */
 (function(){
  var done=false,K='qsr104',t0=Date.now(),seen=0;
  function app(){return document.getElementById('app')}
@@ -28,7 +28,7 @@
   if(done)return;var s=(Date.now()-t0)/1000;
   if(s>=8&&!slow){slow=true;say('Still loading, slow connection\u2026<br>\u0627\u0646\u0679\u0631\u0646\u06cc\u0679 \u0633\u0633\u062a \u06c1\u06d2\u06d4 \u0627\u0646\u062a\u0638\u0627\u0631 \u06a9\u0631\u06cc\u06ba\u06d4')}
   if(downloaded()===true){if(!seen)seen=Date.now();else if(Date.now()-seen>6000)fail()}   /* downloaded but still not started */
-  else if(s>=60)showReload()}, 500);   /* nothing for a full minute: offer Reload (no automatic wipe, it may just be a very slow network) */
+  else if(s>=60)fail()}, 500);   /* nothing at all for a full minute: that is a failure too. Repair once automatically; Reload only if the repair was already tried */
  var slow=false,mo=null;
  try{mo=new MutationObserver(function(){if(!blank()){mo.disconnect();clearInterval(iv);gone()}});mo.observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
  /* the app script failed to load, or crashed while starting */

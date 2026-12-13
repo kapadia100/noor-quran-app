@@ -1,5 +1,5 @@
-const C='qsafar-v104'; // bump on every release
-// v104 (home-screen self-repair): a page must never come up blank because of this worker.
+const C='qsafar-v105'; // bump on every release
+// v104/v105 (home-screen self-repair; v105: the offline data is filled right after the first visit): a page must never come up blank because of this worker.
 //  - Page loads (navigations) go straight to the network with the browser's own request; the cache is only
 //    used when the network fails, and if there is nothing cached a small "Reload" page is shown instead of a blank screen.
 //  - Hashed build files (assets/*) are immutable: cache-first. Every older build's files are kept on the server.
