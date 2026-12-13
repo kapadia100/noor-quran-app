@@ -1,25 +1,62 @@
-const C='qsafar-v102'; // bump on every release
+const C='qsafar-v105'; // bump on every release
+// v104/v105 (home-screen self-repair; v105: the offline data is filled right after the first visit): a page must never come up blank because of this worker.
+//  - Page loads (navigations) go straight to the network with the browser's own request; the cache is only
+//    used when the network fails, and if there is nothing cached a small "Reload" page is shown instead of a blank screen.
+//  - Hashed build files (assets/*) are immutable: cache-first. Every older build's files are kept on the server.
+//  - Install only caches a small core and can never fail; the offline Quran text is filled in the background later.
+//  - On activate every older qsafar-* cache is deleted and open pages are taken over.
+//  - Any unexpected error inside the fetch handler falls back to the browser's normal network load.
 const EDS=['ar','en.sahih','ur.jalandhry','ur.kanzuliman'];
 const SHELL0=['./fonts/fraunces-la.woff2','./fonts/fraunces-lx.woff2','./fonts/dmsans-la.woff2','./fonts/dmsans-lx.woff2','./fonts/amiriquran-ar.woff2','./fonts/amiriquran-la.woff2','./fonts/amiri-ar.woff2','./fonts/schehera-ar.woff2','./fonts/nastaliq-ar.woff2','./','./index.html','./offline/rukus.json','./manifest.webmanifest','./icon.svg','./icon-192.png','./offline/surahs.json','./offline/cities.json','./offline/ed.json','./offline/translations.json','./offline/x/duas.json','./offline/x/hisn.json','./offline/x/names.json','./offline/x/dict.json','./offline/x/dict-idx.json','./offline/x/pages.json','./offline/x/muslim-map.json','./icon-512.png','./icon-maskable-512.png','./favicon-32.png','./apple-touch-icon.png','./vad/silero16k.bin','./img/st-ayah.webp','./img/st-dua.webp','./img/st-names.webp','./img/st-tasbeeh.webp','./img/st-ramadan.webp'];
+const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./favicon-32.png'];
 const SHELL=[...SHELL0,...EDS.flatMap(e=>Array.from({length:114},(_,i)=>`./offline/s/${e}/${i+1}.json`)),...Array.from({length:114},(_,i)=>`./offline/tj/${i+1}.json`)];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)))});
-self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('qsafar-')).map(x=>caches.delete(x)))));self.clients.claim()});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+const settle=(c,list)=>Promise.all(list.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})));
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>settle(c,CORE)).catch(()=>{}))});
+self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting();if(e.data==='fill')e.waitUntil(fill())}); // the page asks for the offline data right after its first load, so offline works after ONE visit
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{
+ try{if(self.registration.navigationPreload)await self.registration.navigationPreload.disable()}catch{}
+ try{const k=await caches.keys();await Promise.all(k.filter(x=>x!==C&&x.startsWith('qsafar-')).map(x=>caches.delete(x)))}catch{}
+ try{await self.clients.claim()}catch{}})())});
+// Background fill of the offline data (fonts, Quran text, tajweed). Runs once per worker, never blocks a response.
+let filling=null;
+// The app's own build files (entry script, styles, lazy chunks) listed from the live index.html, so a first-time visitor can start the app offline too.
+async function appAssets(){try{const h=await(await fetch('./index.html',{cache:'no-store'})).text();const out=new Set();
+ for(const m of h.matchAll(/(?:src|href)="(\.?\/?assets\/[^"]+)"/g))out.add(m[1].startsWith('.')?m[1]:'./'+m[1].replace(/^\//,''));
+ const entry=[...out].find(u=>/\.js$/.test(u));if(entry){const js=await(await fetch(entry)).text();for(const m of js.matchAll(/["'\x60](?:\.\/|assets\/)([\w.-]+-[\w-]{6,}\.(?:js|css))["'\x60]/g))out.add('./assets/'+m[1])}
+ return [...out]}catch{return []}}
+const fill=()=>filling||(filling=caches.open(C).then(async c=>{const have=new Set((await c.keys()).map(q=>q.url));const todo=[...await appAssets(),...SHELL].filter(u=>!have.has(new URL(u,self.registration.scope).href));for(let i=0;i<todo.length;i+=8)await Promise.all(todo.slice(i,i+8).map(u=>c.add(u).catch(()=>{})))}).catch(()=>{}));
+const OFFLINE='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1B2118"><title>Quran Safar</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1B2118;color:#fff;font:16px/1.5 -apple-system,system-ui,sans-serif;text-align:center"><div style="padding:24px"><h2 style="margin:0 0 8px">Quran Safar</h2><p>Could not load. Please check the internet and tap Reload.<br>\u0627\u0646\u0679\u0631\u0646\u06cc\u0679 \u0686\u06cc\u06a9 \u06a9\u0631\u06cc\u06ba \u0627\u0648\u0631 Reload \u062f\u0628\u0627\u0626\u06cc\u06ba\u06d4</p><button onclick="location.reload()" style="font-size:18px;padding:12px 28px;border-radius:12px;border:0;background:#2f6f4f;color:#fff">Reload</button></div></body></html>';
+const offlinePage=()=>new Response(OFFLINE,{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
+const put=(key,res)=>{caches.open(C).then(c=>c.put(key,res)).catch(()=>{})};
+const cached=async(...keys)=>{try{const c=await caches.open(C);for(const k of keys){const h=await c.match(k,{ignoreSearch:true,ignoreVary:true});if(h)return h}}catch{}try{for(const k of keys){const h=await caches.match(k,{ignoreSearch:true,ignoreVary:true});if(h)return h}}catch{}return null};
+// Safari refuses a page response that went through redirects; give it a clean copy.
+const clean=async res=>res.redirected?new Response(await res.blob(),{status:res.status,statusText:res.statusText,headers:res.headers}):res;
+async function page(r){
+ try{const res=await fetch(r);if(res.ok){put('./index.html',res.clone())}return await clean(res)}
+ catch{return (await cached(r,'./index.html','./'))||offlinePage()}}
+async function hashed(r){const h=await cached(r);if(h)return h;const res=await fetch(r);if(res.ok)put(r,res.clone());return res}
+async function appFile(r){
+ try{const res=await fetch(r,{cache:'no-store'});if(res.ok){put(r,res.clone());return res}return (await cached(r))||res}
+ catch{return (await cached(r))||Response.error()}}
+self.addEventListener('fetch',e=>{try{handle(e)}catch{/* let the browser load it normally */}});
+function handle(e){const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+ if(r.mode==='navigate'){if(u.origin!==location.origin)return;e.respondWith(page(r));e.waitUntil(new Promise(ok=>setTimeout(ok,3000)).then(fill));return}
  if(/\/models\/(qs-asr-base|qs-ctc)\//.test(u.pathname))return; // speech model (~19 MB): straight from the network; the tutor worker caches it itself (never a second copy here)
  if(/(^|\.)(huggingface\.co|hf\.co)$/.test(u.hostname))return; // remote audio (HF): let the browser handle range/redirects
- if(/\/models\/rt\//.test(u.pathname)){e.respondWith(caches.open('qs-asr-rt').then(async c=>(await c.match(r))||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res})));return} // recognizer runtime: cache-first
- if(/\/vad\/[^/]+\.bin$/.test(u.pathname)){e.respondWith(caches.open(C).then(async c=>(await c.match(r))||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res})));return} // voice-activity weights: cache-first
- if(/\/qaida\/[^/]+\.mp3$/.test(u.pathname)&&!r.headers.has('range')){e.respondWith(caches.open(C).then(async c=>(await c.match(r))||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res})));return} // Qaida letter clips: cache-first (fetched whole, so they work offline)
+ if(/\/models\/rt\//.test(u.pathname)){e.respondWith(caches.open('qs-asr-rt').then(async c=>(await c.match(r,{ignoreVary:true}))||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res})).catch(()=>fetch(r)));return} // recognizer runtime: cache-first
+ if(/\/vad\/[^/]+\.bin$/.test(u.pathname)){e.respondWith(caches.open(C).then(async c=>(await c.match(r,{ignoreVary:true}))||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res})).catch(()=>fetch(r)));return} // voice-activity weights: cache-first
+ if(/\/qaida\/[^/]+\.mp3$/.test(u.pathname)&&!r.headers.has('range')){e.respondWith(caches.open(C).then(async c=>(await c.match(r,{ignoreVary:true}))||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res})).catch(()=>fetch(r)));return} // Qaida letter clips: cache-first (fetched whole, so they work offline)
  if(/\.(mp3|ogg|wav)$/.test(u.pathname)||r.headers.has('range'))return; // media streams bypass cache
- // App shell (HTML/JS/CSS/manifest): network-first so a new release is picked up immediately; cache only as offline fallback.
- const shell=u.origin===location.origin&&(r.mode==='navigate'||/\.(html|js|css|webmanifest)$/.test(u.pathname)||u.pathname.endsWith('/'))&&!/\/sw\.js$/.test(u.pathname);
- if(shell){e.respondWith(caches.open(C).then(c=>fetch(r,{cache:'no-store'}).then(res=>{if(res.ok)c.put(r.mode==='navigate'?'./index.html':r,res.clone());return res}).catch(()=>c.match(r.mode==='navigate'?'./index.html':r).then(h=>h||c.match('./index.html')))));return}
+ if(u.origin===location.origin&&/\/sw\.js$/.test(u.pathname))return;
+ // Hashed build files never change: cache-first (older builds' files stay on the server too).
+ if(u.origin===location.origin&&/\/assets\/[^/]+-[\w-]{6,}\.(js|css)$/.test(u.pathname)){e.respondWith(hashed(r));return}
+ // Other app files (HTML/JS/CSS/manifest): network-first so a new release is picked up immediately; cache only as fallback.
+ if(u.origin===location.origin&&(/\.(html|js|css|webmanifest)$/.test(u.pathname)||u.pathname.endsWith('/'))){e.respondWith(appFile(r));return}
  if(/photon\.komoot|nominatim\.openstreetmap|overpass|maps\.mail\.ru/.test(u.host))return; // live mosque lookups: never served from the SW cache (the app keeps its own TTL cache)
  const api=/alquran\.cloud|jsdelivr|quran\.com|overpass/.test(u.host);
  // API: network-first (fresh), cache fallback. App assets/fonts/bundled data: cache-first + background refresh.
- if(api){e.respondWith(caches.open(C).then(c=>fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}).catch(()=>c.match(r).then(h=>h||Response.error()))));return}
- e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(r);const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}).catch(()=>hit||Response.error());return hit||net}))});
+ if(api){e.respondWith(caches.open(C).then(c=>fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}).catch(()=>c.match(r,{ignoreVary:true}).then(h=>h||Response.error()))));return}
+ e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(r,{ignoreVary:true});const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}).catch(()=>hit||Response.error());return hit||net}).catch(()=>fetch(r)))}
 // ---- Local notifications: the app saves the plan in IndexedDB; we show whatever became due whenever this worker wakes ----
 const NDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('qs-notify',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const nGet=async k=>{const d=await NDB();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};

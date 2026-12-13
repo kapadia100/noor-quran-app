@@ -1,4 +1,5 @@
 import './tts-guard.js';
+import './safe-storage.js';
 import './bg-audio.js';import './fonts.css';import './style.css';import './sakina.css';
 import{langName,edLang,orderLangs,langRank}from './hadith-lang.js';
 import*as HL from './hadith-listen.js';
@@ -561,9 +562,9 @@ async function applyAutoLocation(){try{await reverseGeo()}catch{}try{await PL.re
 startAutoLocation({onChange:applyAutoLocation});
 // Re-arm on resume (plans cover 7 days; times shift with location) and let the service worker show anything missed while closed.
 {let last=Date.now();addEventListener('visibilitychange',()=>{if(document.hidden)return;N.wake();if(Date.now()-last>6*36e5&&Object.values(PR.P.alerts).some(Boolean)&&!PR.isNative()&&'Notification' in window&&Notification.permission==='granted'){last=Date.now();PR.schedule().catch(()=>{})}})}
-if('serviceWorker' in navigator&&import.meta.env.PROD){const had=!!navigator.serviceWorker.controller;let reloaded=false;
+if('serviceWorker' in navigator&&navigator.serviceWorker&&import.meta.env.PROD){const had=!!navigator.serviceWorker.controller;let reloaded=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
- addEventListener('load',()=>navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}))}
+ addEventListener('load',()=>navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});navigator.serviceWorker.ready.then(x=>setTimeout(()=>{try{(x.active||navigator.serviceWorker.controller)?.postMessage('fill')}catch{/* ignore */}},3000)).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}))}
 // iOS keyboard: hide nav while typing so it can't be pushed up by the keyboard
 const isField=e=>e&&e.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select');
 document.addEventListener('focusin',e=>{if(isField(e.target))document.body.classList.add('kb')});document.addEventListener('focusout',()=>setTimeout(()=>{if(!isField(document.activeElement))document.body.classList.remove('kb')},50));

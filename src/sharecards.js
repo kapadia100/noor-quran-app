@@ -19,7 +19,7 @@ export function paginate(blocks){const g=mctx();const out=[];let cur=[];const K=
   // prefer readable size: add to current page only if it still fits at k>=.72
   const f=fitK([...cur,b]);if(cur.length&&(!f||f.k<.72)){flush()}cur.push(b)}
  flush();return out.map(p=>({...p,...fitK(p.blocks)}))}
-function splitBlock(g,b){const parts=[];const k=.5;const chunk=(txt,key)=>{const sents=txt.split(/(?<=[.!?؟۔।])\s+/);let acc='';const res=[];for(const s of sents){const t=acc?acc+' '+s:s;if(lay(g,{...b,ar:key==='ar'?t:'',tr:key==='tr'?t:'',ref:''},k).h>MAXH-80&&acc){res.push(acc);acc=s}else acc=t}if(acc)res.push(acc);
+function splitBlock(g,b){const parts=[];const k=.5;const chunk=(txt,key)=>{const sents=txt.replace(/([.!?؟۔।])\s+/g,'$1\u0001').split('\u0001');let acc='';const res=[];for(const s of sents){const t=acc?acc+' '+s:s;if(lay(g,{...b,ar:key==='ar'?t:'',tr:key==='tr'?t:'',ref:''},k).h>MAXH-80&&acc){res.push(acc);acc=s}else acc=t}if(acc)res.push(acc);
   // a single sentence still too long: split by words
   return res.flatMap(r=>{if(lay(g,{...b,ar:key==='ar'?r:'',tr:key==='tr'?r:'',ref:''},k).h<=MAXH-80)return [r];const w=r.split(/\s+/),o=[];let a='';for(const x of w){const t=a?a+' '+x:x;if(lay(g,{...b,ar:key==='ar'?t:'',tr:key==='tr'?t:'',ref:''},k).h>MAXH-80&&a){o.push(a);a=x}else a=t}if(a)o.push(a);return o})};
  if(b.ar){const fa=fitAlone({...b,tr:'',ref:''});if(fa)parts.push({...b,tr:'',ref:''});else chunk(b.ar,'ar').forEach(t=>parts.push({...b,ar:t,tr:'',ref:''}))}
