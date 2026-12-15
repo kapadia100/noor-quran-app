@@ -14,30 +14,33 @@
   try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('qsafar-')===0}).map(function(k){return caches.delete(k)}))}))}catch(e){}
   var all=Promise.all(p.map(function(x){return x.catch(function(){})}));
   return Promise.race([all,new Promise(function(r){setTimeout(r,3000)})])}
- function reset(){wipe().then(function(){location.reload()},function(){location.reload()})}
+ function off(){return navigator.onLine===false}
+ function reset(){if(off())return;wipe().then(function(){location.reload()},function(){location.reload()})}
  function say(h){var m=document.getElementById('qsBootMsg');if(m)m.innerHTML=h}
  function reveal(){var b=boot();if(b){b.style.animation='none';b.style.opacity='1'}}
- function showReload(){if(!boot()||!blank())return;reveal();say('The app could not start. Please tap Reload.<br>\u0627\u06cc\u067e \u0634\u0631\u0648\u0639 \u0646\u06c1\u06cc\u06ba \u06c1\u0648 \u0633\u06a9\u06cc\u06ba\u06d4 Reload \u062f\u0628\u0627\u0626\u06cc\u06ba\u06d4<p><button id="qsReload" style="font-size:18px;padding:12px 28px;border-radius:12px;border:0;background:#2f6f4f;color:#fff">Reload</button></p>');var r=document.getElementById('qsReload');if(r)r.onclick=function(){mark();reset()}}
+ function quiet(){if(!boot()||!blank())return;reveal();say('No internet connection.<br>\u0627\u0646\u0679\u0631\u0646\u06cc\u0679 \u06a9\u0646\u06cc\u06a9\u0634\u0646 \u0646\u06c1\u06cc\u06ba \u06c1\u06d2\u06d4')}
+ function showReload(){if(!boot()||!blank())return;if(off())return quiet();reveal();say('The app could not start. Please tap Reload.<br>\u0627\u06cc\u067e \u0634\u0631\u0648\u0639 \u0646\u06c1\u06cc\u06ba \u06c1\u0648 \u0633\u06a9\u06cc\u06ba\u06d4 Reload \u062f\u0628\u0627\u0626\u06cc\u06ba\u06d4<p><button id="qsReload" style="font-size:18px;padding:12px 28px;border-radius:12px;border:0;background:#2f6f4f;color:#fff">Reload</button></p>');var r=document.getElementById('qsReload');if(r)r.onclick=function(){mark();reset()}}
  /* a real failure: repair once, or show Reload if the repair was already tried or the phone is offline */
- function fail(){if(done||!blank())return;done=true;if(tried()||navigator.onLine===false){showReload();return}mark();reset()}
+ function fail(){if(done||!blank())return;if(off()){quiet();return}done=true;if(tried()){showReload();return}mark();reset()}
  function gone(){var b=boot();if(b&&b.parentNode)b.parentNode.removeChild(b)}
  /* has the app script finished downloading? true / false / null (cannot tell) */
  function downloaded(){try{var s=document.querySelector('script[type="module"][src]');if(!s||!performance.getEntriesByType)return null;var rs=performance.getEntriesByType('resource');for(var i=0;i<rs.length;i++)if(rs[i].name===s.src)return rs[i].responseEnd>0;return false}catch(e){return null}}
  var iv=setInterval(function(){
   if(!blank()){clearInterval(iv);try{mo&&mo.disconnect()}catch(e){}gone();return}
   if(done)return;var s=(Date.now()-t0)/1000;
-  if(s>=8&&!slow){slow=true;say('Still loading, slow connection\u2026<br>\u0627\u0646\u0679\u0631\u0646\u06cc\u0679 \u0633\u0633\u062a \u06c1\u06d2\u06d4 \u0627\u0646\u062a\u0638\u0627\u0631 \u06a9\u0631\u06cc\u06ba\u06d4')}
+  if(s>=8&&!slow){slow=true;if(off()){quiet();return}say('Still loading, slow connection\u2026<br>\u0627\u0646\u0679\u0631\u0646\u06cc\u0679 \u0633\u0633\u062a \u06c1\u06d2\u06d4 \u0627\u0646\u062a\u0638\u0627\u0631 \u06a9\u0631\u06cc\u06ba\u06d4')}
   if(downloaded()===true){if(!seen)seen=Date.now();else if(Date.now()-seen>6000)fail()}   /* downloaded but still not started */
   else if(s>=60)fail()}, 500);   /* nothing at all for a full minute: that is a failure too. Repair once automatically; Reload only if the repair was already tried */
  var slow=false,mo=null;
  try{mo=new MutationObserver(function(){if(!blank()){mo.disconnect();clearInterval(iv);gone()}});mo.observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
  /* the app script failed to load, or crashed while starting */
  addEventListener('error',function(e){var t=e&&e.target;if((t&&t.tagName==='SCRIPT')||t===window||!t)setTimeout(fail,2000)},true);
- addEventListener('offline',function(){setTimeout(function(){if(navigator.onLine===false)showReload()},8000)});
+ addEventListener('offline',function(){setTimeout(function(){if(off())quiet()},8000)});
+ addEventListener('online',function(){if(blank()&&boot())location.reload()});
 })();
 </script>
-  <script type="module" crossorigin src="./assets/index-Cm7Lw6Yq.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DX_X8hKY.css">
+  <script type="module" crossorigin src="/noor-quran-app/assets/index-DXjSpaOP.js"></script>
+  <link rel="stylesheet" crossorigin href="/noor-quran-app/assets/index-WyhBX6wo.css">
 </head><body><style>#qsBoot{opacity:0;animation:qsb .3s ease 1.5s forwards}@keyframes qsb{to{opacity:1}}</style><div id="qsBoot" style="opacity:0;position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#1B2118;color:#fff;font:16px/1.5 -apple-system,system-ui,sans-serif;text-align:center"><div style="padding:24px"><img src="icon-192.png" alt="" width="84" height="84" style="border-radius:20px"><h2 style="margin:12px 0 6px;font-weight:600">Quran Safar</h2><div id="qsBootMsg" style="opacity:.8">Loading…</div></div></div><header><button id="back" aria-label="Back" data-i="back"></button><h1 id="title">Quran Safar</h1><span id="netPill" class="net-pill" hidden role="status"></span><button id="lang" title="Language">اردو</button><button id="theme" title="Dark mode" aria-label="Theme" data-i="sun"></button></header>
 <main id="app"></main>
 <div id="player" hidden><div class="pl-ctl"><button id="pPrev" class="pl-b pl-s" aria-label="Previous ayah"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5.5" width="2.4" height="13" rx="1.2"/><path d="M18.2 6.3v11.4a1 1 0 0 1-1.55.83L8.6 13.1a1.3 1.3 0 0 1 0-2.2l8.05-5.43a1 1 0 0 1 1.55.83z"/></svg></button><span class="pl-pw"><button id="pPlay" class="pl-b pl-p" aria-label="Pause"></button><button type="button" class="sp-pill" data-sp aria-haspopup="true" aria-expanded="false" aria-label="Playback speed">1×</button></span><button id="pNext" class="pl-b pl-s" aria-label="Next ayah"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.6" y="5.5" width="2.4" height="13" rx="1.2"/><path d="M5.8 6.3v11.4a1 1 0 0 0 1.55.83l8.05-5.43a1.3 1.3 0 0 0 0-2.2L7.35 5.47A1 1 0 0 0 5.8 6.3z"/></svg></button></div><span id="pInfo"></span><button id="pClose" class="pl-x" aria-label="Close player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
