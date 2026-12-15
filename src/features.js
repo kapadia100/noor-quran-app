@@ -12,6 +12,7 @@ import * as GC from './analytics.js';
 import {weakLoad,dueItems} from './coach.js';
 import {progressPage} from './progress-page.js';
 import {qaidaEntry,qaidaHomeCard} from './qaida-entry.js';
+import {offlinePage} from './offline-page.js';
 const I_=I.icon;
 const {esc,ymd}=L;
 let C,PAGES=null;export const init=ctx=>{C=ctx;X('pages.json').then(p=>PAGES=p).catch(()=>{})};
@@ -99,7 +100,7 @@ const moreTiles=list=>{if(localStorage.getItem('moreLayout')==='B')return grid(l
  return `<div class="mlist" id="moreList">${list.map(([h,i,e,u])=>`<a class="mrow" href="${h}"><span class="fi">${I.icon(i)}</span><b>${tt(e,u)}</b><span class="go">›</span></a>`).join('')}</div>`};
 export function more(){C.setTitle(tt('More','مزید'));const W=weakLoad(),nW=Object.keys(W).length,nD=dueItems(W).length;
  const row=(href,ic,en,u,sub,id)=>`<a class="mrc-row" href="${href}" id="${id}"><span class="mi">${ic}</span><span class="mt"><b>${tt(en,u)}</b><small>${sub}</small></span><span class="go">›</span></a>`;
- app().innerHTML=`<section class="dsec">${row('#/settings',I.icon('settings'),'Settings','ترتیبات',tt('Language, theme, reciter, prayer','زبان، تھیم، قاری، نماز'),'moreSettings').replace('mrc-row','mrc-row more-set')}<details class="mrc" id="moreRecite"><summary class="mrc-h"><span class="ti">${I.icon('tutor')}</span><div><b>${tt('Recite & Learn','تلاوت اور سیکھیں')}</b><small>${tt('Live tutor, weak words, progress, drill','لائیو ٹیوٹر، کمزور الفاظ، پیش رفت، مشق')}</small></div><span class="go">⌄</span></summary>
+ app().innerHTML=`<section class="dsec">${row('#/settings',I.icon('settings'),'Settings','ترتیبات',tt('Language, theme, reciter, prayer','زبان، تھیم، قاری، نماز'),'moreSettings').replace('mrc-row','mrc-row more-set')}${row('#/offline',I.icon('headphones'),'Download for offline','آف لائن کے لیے ڈاؤن لوڈ',tt('Save recitation audio to listen without internet','بغیر انٹرنیٹ سننے کے لیے تلاوت محفوظ کریں'),'moreOffline')}<details class="mrc" id="moreRecite"><summary class="mrc-h"><span class="ti">${I.icon('tutor')}</span><div><b>${tt('Recite & Learn','تلاوت اور سیکھیں')}</b><small>${tt('Live tutor, weak words, progress, drill','لائیو ٹیوٹر، کمزور الفاظ، پیش رفت، مشق')}</small></div><span class="go">⌄</span></summary>
   ${row('#/recite',I.icon('tutor'),'Recite & Learn','تلاوت اور سیکھیں',tt('Pick a surah and start reciting','سورت منتخب کریں اور تلاوت شروع کریں'),'mrcPick')}
   ${row('#/recite/review',I.icon('star'),'Review weak words','کمزور الفاظ کی دہرائی',nW?tt(`${nW} saved · ${nD} due now`,`${nW} محفوظ · ${nD} ابھی تیار`):tt('None yet — missed words appear here','ابھی کوئی نہیں — غلط الفاظ یہاں آئیں گے'),'mrcReview')}
   ${row('#/progress',I.icon('star'),'My progress','میری پیش رفت',tt('Streak, accuracy per surah, weak letters','سلسلہ، سورت وار درستی، کمزور حروف'),'mrcProg')}
@@ -432,3 +433,5 @@ export function visBlocks(c){const vis=e=>e.getClientRects().length>0&&!e.closes
 document.addEventListener('click',e=>{const b=e.target.closest?.('.tv-shr');if(!b)return;const c=b.closest('.tv-c'),q=x=>c.querySelector(x)?.textContent.trim()||'';
  const ref=q('.az-ref').replace(/^\[|\]$/g,'')||q('.tv-h b')||tt('Adhkar','اذکار')+' '+q('.tv-n');const bl=visBlocks(c);if(bl.length)bl.at(-1).ref=ref;
  openShare({ar:bl.flatMap(x=>[x.ar,x.tr]).filter(Boolean).join('\n\n'),tr:'',ref,blocks:bl,hue:THEME.duas,url:siteUrl(location.hash)})});
+
+export const offline=()=>offlinePage({...C,surahs:C.surahs});

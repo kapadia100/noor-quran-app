@@ -760,3 +760,9 @@ html body .form .set-row{display:flex;align-items:center;gap:10px;margin:10px 0;
 #s_cust .grow{flex-direction:column;align-items:flex-start;gap:1px}
 .set-aotd .grow span{white-space:nowrap}@media(max-width:359px){.set-aotd{flex-wrap:wrap}.set-aotd input[type=time]{max-width:none!important;flex:1 1 100%!important;margin-inline-start:30px!important}}
 html body .form .ntf-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}html body .form .ntf-btns .btn{justify-content:center;text-align:center}[dir=rtl] .ntf-ck span small,[dir=rtl] .set-row small{font-size:13px;line-height:1.7}
+/* v106 download for offline */
+.dl-l{display:block;margin:10px 0}.dl-l select{max-width:100%}
+.dl-usage{margin:6px 0 10px;font-weight:600}
+.dl-actions{display:flex;flex-wrap:wrap;gap:8px}
+.dl-prog{margin:10px 0}.dl-bar{height:10px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden}.dl-bar i{display:block;height:100%;width:0;background:#2f6f4f;transition:width .2s}
+.dl-row{display:flex;align-items:center;gap:10px}.dl-row .mt{flex:1;min-width:0}.dl-n{min-width:2em;opacity:.7}.dl-st.on{color:#2f6f4f;font-weight:600}

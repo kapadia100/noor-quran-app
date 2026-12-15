@@ -34,6 +34,7 @@ import {kick as glide} from './glide.js';
 import * as FW from './follow.js';
 import * as PL from './places.js';
 import {startAutoLocation} from './geo-auto.js';
+import * as OA from './offline-audio.js';
 import {busyForLiveUpdate,patchLocationUI} from './prayer-live.js';
 import * as NET from './net.js';
 import {chapterId,parseTimings,verse,ayahIndex,segsByAyah,mp3qOf,mp3qUrl,parseMp3q,tidy} from './flow.js';
@@ -48,6 +49,7 @@ const loading=()=>app.innerHTML=`<p class="muted c">${t('loading')}</p>`;
 function applyUI(){document.documentElement.dataset.theme=S.dark?'dark':'light';{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=S.dark?'#1B2118':'#F6F0E2'}document.documentElement.lang=S.ui;document.documentElement.dir=S.ui==='ur'?'rtl':'ltr';
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('#lang').textContent=S.ui==='en'?'اردو':'EN';document.documentElement.style.setProperty('--ar',S.size+'px');NET.refreshLabel()}
 const offSearch=()=>S.ui==='ur'?'تلاش کے لیے انٹرنیٹ چاہیے۔ قرآن، نماز کے اوقات اور محفوظ پڑھائی آف لائن چلتی رہتی ہے۔':'Search needs the internet. The Quran, prayer times and your saved reading keep working offline.';
+const offSaved=()=>S.ui==='ur'?'\u06cc\u06c1 \u062a\u0644\u0627\u0648\u062a \u0627\u0633 \u0641\u0648\u0646 \u0645\u06cc\u06ba \u0645\u062d\u0641\u0648\u0638 \u0646\u06c1\u06cc\u06ba\u06d4 \u0627\u0646\u0679\u0631\u0646\u06cc\u0679 \u067e\u0631 \u0627\u0633\u06d2 \u0688\u0627\u0624\u0646 \u0644\u0648\u0688 \u06a9\u0631\u06cc\u06ba (\u0645\u0632\u06cc\u062f)\u06d4':'This recitation is not saved on this phone. Download it while online (More \u2192 Download for offline).';
 const offAudio=()=>S.ui==='ur'?'تلاوت کی آواز کے لیے انٹرنیٹ چاہیے۔ پڑھنا بغیر آواز جاری رہتا ہے۔':'Recitation audio needs the internet. You can keep reading without it.';
 const offHadith=()=>S.ui==='ur'?'حدیث کی آواز اور حدیث کے متن کے لیے انٹرنیٹ چاہیے۔ جو صفحات پہلے کھل چکے ہوں وہ محفوظ رہتے ہیں۔':'Hadith audio and hadith text need the internet. Pages you already opened stay on this phone.';
 const thIc=()=>{$('#theme').innerHTML=icon(S.dark?'sun':'moon')};$('#theme').onclick=()=>{S.dark=!S.dark;save();applyUI();thIc()};thIc();
@@ -235,7 +237,8 @@ function seekFlow(index){if(cur.bas)return toFlowFile(index);if(cur.flow.st&&(!c
  if(cur.want!=null)audio.addEventListener('loadedmetadata',applyWant,{once:true});
  if(audio.paused)audio.play().catch(e=>{if(e?.name==='NotAllowedError')toast('Tap ▶ to start audio')});playerUI();media();return true}
 /** While a surah file plays: get the next surah ready (its timings, its Bismillah clip, or its first joined chunk) so auto-advance starts at once. */
-function aheadSurah(s){if(s>=114||!S.autoNext||hifzCfg&&hifzCfg.s===s)return;const r=S.reciter;
+function aheadSurah(s){if(s>=114||!S.autoNext||hifzCfg&&hifzCfg.s===s||NET.isOffline())return; // v106: no next-surah warm-up while offline
+const r=S.reciter;
  loadFlow(r,s+1).then(fl=>{if(S.reciter!==r)return;if(fl){if(fl.bas&&s+1!==9&&SN.has(r)&&!cur?.bas)try{pre.src=SN.clipUrl(r,1,1)}catch{/* warm-up only */}}else if(SN.has(r))stChunk(s+1,0,0).catch(()=>{})}).catch(()=>{})}
 function playFlow(s,i,name,flow){const v=verse(flow,i);if(!v)return playClips(s,i,name);errs=0;
  if(cur&&cur.flowUrl===flow.url&&cur.s===s&&cur.flow){cur.segs=segsByAyah(flow.verses);if(!flow.st)return seekFlow(i);cur.i=i;cur.want=v.from/1000;applyWant();if(audio.paused)audio.play().catch(()=>{});playerUI();media();return true}
@@ -246,7 +249,7 @@ function playFlow(s,i,name,flow){const v=verse(flow,i);if(!v)return playClips(s,
  audio.addEventListener('loadedmetadata',applyWant,{once:true});audio.src=flow.url;
  audio.play().then(applyWant).catch(e=>{if(e.name==='NotAllowedError')toast('Tap ▶ to start audio')});
  playerUI();media();if(!flow.st)aheadSurah(s)}
-async function playPos(s,i,whole=S.surahAudio){if(NET.isOffline()){toast(offAudio());return stop()}whole=isWhole(whole);if(!validSurah(s))return stop();const name=await surahName(s);errs=whole?errs:0;
+async function playPos(s,i,whole=S.surahAudio){if(NET.isOffline()&&!(S.amode==='ar'&&await OA.surahAvailable(S.reciter,s).catch(()=>false))){toast(offSaved());return stop()}whole=isWhole(whole);if(!validSurah(s))return stop();const name=await surahName(s);errs=whole?errs:0;
  if(S.amode==='ar'&&S.surahAudio!==false){const flow=await loadFlow(S.reciter,s);if(flow)return playFlow(s,i,name,flow);if(await playStitch(s,i,name))return}
  if(whole){cur={s,i:0,name,whole:true,br:cur?.br||128};audio.src=surahUrl(s,cur.br);try{await audio.play()}catch(e){if(e.name==='NotAllowedError')toast('Tap ▶ to start audio')}playerUI();media();return}
  return playClips(s,i,name)}
@@ -506,7 +509,7 @@ async function route(){// iOS WebKit fires no focusout when the focused field is
  try{const a=document.activeElement;if(a&&a!==document.body)a.blur?.()}catch{/* ignore */}document.body.classList.remove('kb');HL.leave();HA.leave();if(window.__rq)F.ruqyahLeave();if(window.__jz)F.janazahLeave();$('#sheet').hidden=true;try{GC.route(location.hash.replace(/^#\/?/,'').split('/'))}catch{/* analytics never breaks the app */}document.body.classList.remove('is-home','q-floating','mp-alt');const v=app=document.createElement('div');$('#app').replaceChildren(v);const p=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);
  $('#back').style.visibility=p[0]?'visible':'hidden';
  const sec={hsearch:'hadith',haudio:'hadith',surah:'quran',juz:'quran',mushaf:'quran',search:'quran',bookmarks:'quran',notes:'quran',khatam:'quran',hifz:'quran',hifztest:'more',recite:'quran',progress:'more',qaida:'more',dict:'more',ruqyah:'more',kalimas:'more',janazah:'more',prayer:'ibadat',qibla:'ibadat',tracker:'ibadat',ramadan:'ibadat',calendar:'ibadat',tasbeeh:'ibadat',duas:'ibadat',zakat:'ibadat',mosques:'ibadat',names:'ibadat'}[p[0]]??p[0];if(sec!==PREV_SEC||window.__navTop)toTop();window.__navTop=false;PREV_SEC=sec;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',('#/'+sec)===b.dataset.r||(!sec&&b.dataset.r==='#/')));
- const FR={kalimas:F.kalimas,janazah:F.janazah,qaida:()=>F.qaida(p[1],p[2]),quran:()=>home(),more:F.more,ibadat:F.ibadat,help:F.help,tasbeeh:F.tasbeeh,duas:()=>F.duas(p[1]||undefined,p[2]),names:()=>F.names(p[1]),tracker:F.tracker,khatam:F.khatam,mushaf:()=>F.mushaf(p[1]),notes:F.notes,calendar:()=>F.calendar(p[1]||0),ramadan:F.ramadan,zakat:F.zakat,mosques:F.mosques,hifz:F.hifz,hifztest:()=>F.hifzTest(p[1]),progress:F.progress,dict:()=>F.dict(p[1],p[2]),ruqyah:F.ruqyah};
+ const FR={offline:F.offline,kalimas:F.kalimas,janazah:F.janazah,qaida:()=>F.qaida(p[1],p[2]),quran:()=>home(),more:F.more,ibadat:F.ibadat,help:F.help,tasbeeh:F.tasbeeh,duas:()=>F.duas(p[1]||undefined,p[2]),names:()=>F.names(p[1]),tracker:F.tracker,khatam:F.khatam,mushaf:()=>F.mushaf(p[1]),notes:F.notes,calendar:()=>F.calendar(p[1]||0),ramadan:F.ramadan,zakat:F.zakat,mosques:F.mosques,hifz:F.hifz,hifztest:()=>F.hifzTest(p[1]),progress:F.progress,dict:()=>F.dict(p[1],p[2]),ruqyah:F.ruqyah};
  try{document.body.classList.remove('enter');void document.body.offsetWidth;document.body.classList.add('enter');
   if(NET.isOffline()&&/^(hadith|hsearch|haudio)$/.test(p[0])&&!mem[HAD+'/editions.json']){setTitle(t('hadith'));app.innerHTML=`<p class="card off-note" id="offNote">${offHadith()}</p>`}
   else if(FR[p[0]])await FR[p[0]]();else if(p[0]==='recite')p[1]==='review'?await weakPage():p[1]?(AUTOT=true,await reader(+p[1],p[2])):await tutorPage();else if(p[0]==='surah')await reader(+p[1],p[2]);else if(p[0]==='haudio')await hadithAudio(p[1],p[2],p[3]);else if(p[0]==='hsearch')await hadithSearch(p[1]||'bukhari',p[2]||'',p[3]);else if(p[0]==='hadith')p[2]==='n'?await hadithNo(p[1],p[3]):p[2]?await hadithSection(p[1],p[2]):p[1]?await hadithBook(p[1]):await hadithHome();
@@ -563,8 +566,8 @@ startAutoLocation({onChange:applyAutoLocation});
 // Re-arm on resume (plans cover 7 days; times shift with location) and let the service worker show anything missed while closed.
 {let last=Date.now();addEventListener('visibilitychange',()=>{if(document.hidden)return;N.wake();if(Date.now()-last>6*36e5&&Object.values(PR.P.alerts).some(Boolean)&&!PR.isNative()&&'Notification' in window&&Notification.permission==='granted'){last=Date.now();PR.schedule().catch(()=>{})}})}
 if('serviceWorker' in navigator&&navigator.serviceWorker&&import.meta.env.PROD){const had=!!navigator.serviceWorker.controller;let reloaded=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
- addEventListener('load',()=>navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});navigator.serviceWorker.ready.then(x=>setTimeout(()=>{try{(x.active||navigator.serviceWorker.controller)?.postMessage('fill')}catch{/* ignore */}},3000)).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}))}
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&navigator.onLine!==false){reloaded=true;location.reload()}});
+ addEventListener('load',()=>navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});navigator.serviceWorker.ready.then(x=>{try{(x.active||navigator.serviceWorker.controller)?.postMessage('fill')}catch{/* ignore */}}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}))}
 // iOS keyboard: hide nav while typing so it can't be pushed up by the keyboard
 const isField=e=>e&&e.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select');
 document.addEventListener('focusin',e=>{if(isField(e.target))document.body.classList.add('kb')});document.addEventListener('focusout',()=>setTimeout(()=>{if(!isField(document.activeElement))document.body.classList.remove('kb')},50));
