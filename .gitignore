@@ -18,3 +18,4 @@ android/keystore.properties
 test-results/
 playwright-report/
 .env
+public/offline/textpack.bin
