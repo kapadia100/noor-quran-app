@@ -11,7 +11,7 @@ const SHELL0=['./fonts/fraunces-la.woff2','./fonts/fraunces-lx.woff2','./fonts/d
 const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./favicon-32.png'];
 const SHELL=[...SHELL0,...EDS.flatMap(e=>Array.from({length:114},(_,i)=>`./offline/s/${e}/${i+1}.json`)),...Array.from({length:114},(_,i)=>`./offline/tj/${i+1}.json`)];
 const settle=(c,list)=>Promise.all(list.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})));
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(async c=>{await settle(c,CORE);await settle(c,[...await appAssets(),'./adhan.wav'])}).catch(()=>{}))});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(async c=>{await settle(c,CORE);await settle(c,[...await appAssets(),'./adhan.wav']);await settle(c,SHELL)}).catch(()=>{}))});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting();if(e.data==='fill')e.waitUntil(fill())}); // the page asks for the offline data right after its first load, so offline works after ONE visit
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
  try{if(self.registration.navigationPreload)await self.registration.navigationPreload.disable()}catch{}
