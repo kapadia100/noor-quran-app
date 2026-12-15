@@ -61,7 +61,8 @@ function pcard(nx0){const n=new Date(),pt=PR.times(n),cur=nowPrayer(),y=PR.times
   ${nx?`<div class="pc-main"><div class="pc-nx"><b>${C.pn(nx.key)}</b><bdi dir="ltr" class="pc-at">${PR.fmt12(fj?hs.from:nx.time)}</bdi><span class="pc-cdw"><bdi dir="ltr" class="cd" data-at="${+nx.time}"></bdi><small>${fj?tt('left · until sunrise','باقی · طلوع تک'):tt('left','باقی')}</small></span><span class="pc-arch" aria-hidden="true">${I.icon(PIC[nx.key])}<span class="ar" lang="ar" dir="rtl">${PAR[nx.key]}</span></span></div></div>
   <div class="pc-bar" data-from="${+from}" data-at="${+nx.time}"><i style="--w:${pct.toFixed(1)}%"></i></div>`:''}
   <div class="pc-row">${PR.PRAYERS.map(cell).join('')}</div></a>`}
-export async function dashboard(){C.setTitle(tt('Quran Safar','قرآن سفر'));document.body.classList.add('is-home');const root=app();const [AR,tr,list]=await Promise.all([C.arabic([L.ayahOfDay().s]),C.transFor(L.ayahOfDay().s),C.surahs()]);
+export async function dashboard(){C.setTitle(tt('Quran Safar','قرآن سفر'));document.body.classList.add('is-home');const root=app();let [AR,tr,list]=await Promise.all([C.arabic([L.ayahOfDay().s]).catch(()=>null),C.transFor(L.ayahOfDay().s).catch(()=>null),C.surahs()]); // v106: Home still opens if the Ayah-of-the-day text is not saved offline
+ if(!AR||!tr){list=list||await C.surahs();AR=null}
  if(app()!==root)return; // the user already went elsewhere: never paint Home over the newer screen
  const {s,a}=L.ayahOfDay(),lr=LS.get('lastRead'),st=readStreak(),kp=LS.get('khatam');const nx=PR.next();const plan=kp?L.khatamPlan({current:kp.page,end:kp.end}):null;
  app().innerHTML=`<section class="hero">
@@ -75,10 +76,10 @@ export async function dashboard(){C.setTitle(tt('Quran Safar','قرآن سفر')
  <section class="dsec">
  ${plan?`<a class="card kcard" href="#/khatam">${I.icon('khatam')} ${tt('Khatam','ختم')}: <b>${plan.pct}%</b> · ${tt('today','آج')} ${plan.perDay} ${tt('pages','صفحات')}<div class="prog"><i style="width:${plan.pct}%"></i></div></a>`:''}
  ${homeGrid()}
- <div class="card aotd" id="aotd">${I.corner}<small class="muted">${tt('Ayah of the day','آج کی آیت')} · ${esc(list[s-1].englishName)} ${s}:${a}</small><p class="ar" dir="rtl" lang="ar">${esc(L.ayahText(s,a,AR[s-1][a-1]))}</p><p class="tr" dir="${tr.edition.direction==='rtl'?'rtl':'ltr'}">${esc(tr.texts[a-1]||'')}</p>
- <div class="bar"><a class="btn" href="#/surah/${s}/${a}">${I.icon('quran')} ${tt('Open','کھولیں')}</a><button class="btn ghost" id="aShare">${I.icon('share')} ${tt('Share image','تصویر شیئر')}</button></div></div>
+ ${!AR?'':`<div class="card aotd" id="aotd">${I.corner}<small class="muted">${tt('Ayah of the day','آج کی آیت')} · ${esc(list[s-1].englishName)} ${s}:${a}</small><p class="ar" dir="rtl" lang="ar">${esc(L.ayahText(s,a,AR[s-1][a-1]))}</p><p class="tr" dir="${tr.edition.direction==='rtl'?'rtl':'ltr'}">${esc(tr.texts[a-1]||'')}</p>
+ <div class="bar"><a class="btn" href="#/surah/${s}/${a}">${I.icon('quran')} ${tt('Open','کھولیں')}</a><button class="btn ghost" id="aShare">${I.icon('share')} ${tt('Share image','تصویر شیئر')}</button></div></div>`}
  </section>`;
- $('#aShare').onclick=()=>shareAyah(s,a);
+ if($('#aShare'))$('#aShare').onclick=()=>shareAyah(s,a);
 C.tick()}
 const MODEL_CACHE='qs-asr-model';
 const modelHave=async()=>{if(LS.get('qsCtc',0)||localStorage.getItem('qsCtc'))return true;try{return !!(window.caches&&(await caches.has(MODEL_CACHE))&&(await (await caches.open(MODEL_CACHE)).keys()).length)}catch{return false}};
