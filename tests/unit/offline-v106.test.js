@@ -3,8 +3,8 @@ import fs from 'node:fs';
 const sw=fs.readFileSync(new URL('../../public/sw.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
 describe('v106 offline',()=>{
- it('cache is qsafar-v106 and the audio cache is never deleted on activate',()=>{
-  expect(sw).toContain("const C='qsafar-v106'");
+ it('cache is qsafar-v107 and the audio cache is never deleted on activate',()=>{
+  expect(sw).toContain("const C='qsafar-v107'");
   expect(sw).toMatch(/x!==C&&x\.startsWith\('qsafar-'\)&&x!==AUDIO/);
  });
  it('installs the app scripts and fills the offline data right away',()=>{

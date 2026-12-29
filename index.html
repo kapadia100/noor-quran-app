@@ -42,7 +42,7 @@
 <script>
 /* v106c: save the offline Quran text (one packed download) as soon as the page starts, so even a very short first visit can open and read offline. */
 (function(){try{if(!window.caches||!window.Response)return;var base=(document.querySelector('base')||{}).href||location.href.replace(/[#?].*$/,'').replace(/[^\/]*$/,'');
-caches.open('qsafar-v106').then(function(c){return Promise.all(['offline/s/ar/114.json','offline/tj/114.json'].map(function(u){return c.match(base+u)})).then(function(h){if(h[0]&&h[1])return;return fetch(base+'offline/textpack.bin').then(function(r){return r.ok?r.arrayBuffer():null}).then(function(buf){if(!buf)return;var d=new Uint8Array(buf);if(String.fromCharCode(d[0],d[1],d[2],d[3])!=='QSP1')return;var v=new DataView(d.buffer,d.byteOffset,d.byteLength),n=v.getUint32(4,true),o=8,jobs=[];
+caches.open('qsafar-v107').then(function(c){return Promise.all(['offline/s/ar/114.json','offline/tj/114.json'].map(function(u){return c.match(base+u)})).then(function(h){if(h[0]&&h[1])return;return fetch(base+'offline/textpack.bin').then(function(r){return r.ok?r.arrayBuffer():null}).then(function(buf){if(!buf)return;var d=new Uint8Array(buf);if(String.fromCharCode(d[0],d[1],d[2],d[3])!=='QSP1')return;var v=new DataView(d.buffer,d.byteOffset,d.byteLength),n=v.getUint32(4,true),o=8,jobs=[];
 for(var i=0;i<n;i++){var pl=v.getUint16(o,true);o+=2;var p='';for(var k=0;k<pl;k++)p+=String.fromCharCode(d[o+k]);o+=pl;var l=v.getUint32(o,true);o+=4;var body=d.subarray(o,o+l);o+=l;jobs.push(c.put(base+p,new Response(body,{headers:{'content-type':'application/json'}})))}
 return Promise.all(jobs)})})}).catch(function(){})}catch(e){}})();
 </script>

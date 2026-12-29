@@ -679,3 +679,23 @@ html body .lv .hc-live{display:inline-flex!important;align-items:center;gap:4px;
 }
 /* Quran / list date card: on narrow cover screens "Fajr 5:55 AM" broke so "AM" fell onto its own line */
 .datecard .nextp b{white-space:nowrap}
+/* Narrow screens: leave a clear gap between the Home title (and inner-page header titles) and the language button */
+@media (max-width:360px){
+ .htop{gap:6px;padding-inline-end:110px!important;padding-top:4px;padding-bottom:4px;box-sizing:border-box}
+ .htop>.round{flex:none}
+ .htitle{min-width:0;max-width:100%}
+ .htitle b.appname{display:block;min-width:0;max-width:100%;font-size:clamp(18px,6.2vw,22px)!important;line-height:1.25;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header{gap:8px}
+ header h1{min-width:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header button{flex-shrink:0}
+ .pc-row .pc-i{padding-inline:0}
+ .pc-row .pc-i b{max-width:100%;font-size:9.5px!important;letter-spacing:-.03em;white-space:nowrap!important;overflow:visible;text-overflow:clip;word-break:keep-all;overflow-wrap:normal}
+}
+/* Narrow screens: keep prayer icons from overlapping the prayer names below them */
+@media (max-width:360px){
+ .pc-row .pc-i{gap:2px;padding-block:4px;justify-content:center}
+ .pc-row .pc-i>.pc-ic{flex:none;display:flex;align-items:center;justify-content:center;height:18px;margin:0}
+ .pc-row .pc-i>b{flex:none;line-height:1.25;margin:0}
+ .pc-row .pc-i>.pc-t{flex:none}
+ header #lang{min-width:44px!important;width:auto!important;padding-inline:5px;white-space:nowrap}
+}
