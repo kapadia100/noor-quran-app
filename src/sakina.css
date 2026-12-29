@@ -699,3 +699,165 @@ html body .lv .hc-live{display:inline-flex!important;align-items:center;gap:4px;
  .pc-row .pc-i>.pc-t{flex:none}
  header #lang{min-width:44px!important;width:auto!important;padding-inline:5px;white-space:nowrap}
 }
+
+/* ===== Automatic iPhone Duo unfolded portrait layout =====
+   The OS status pill stays at the physical top-right in both LTR and RTL.
+   Measured on 466x678: x 390–445.7, y 0–157.7 CSS px.
+   Applies independently of safe-area reporting, in Safari and the home-screen app. */
+@media (orientation: portrait) and (min-aspect-ratio: 3/5) and (max-aspect-ratio: 4/5) and (min-width: 400px) and (max-width: 650px) {
+ :root {
+   --duo-pill-w: max(92px, env(safe-area-inset-right, 0px));
+   --duo-pill-h: 168px;
+ }
+ html body > header {
+   padding-left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+   padding-right: var(--duo-pill-w) !important;
+ }
+ html body:not(.is-home) > header h1 {
+   flex: 1 1 0%;
+   min-width: 0;
+   font-size: 20px;
+   line-height: 1.15;
+   white-space: normal;
+   overflow: hidden;
+   overflow-wrap: normal;
+   display: -webkit-box;
+   -webkit-line-clamp: 2;
+   -webkit-box-orient: vertical;
+ }
+ html[dir=rtl] body:not(.is-home) > header h1 { font-size: 18px; line-height: 1.4; }
+ html body > header { gap: 4px; }
+ html body > header button, html body > header .hb { flex-shrink: 0; }
+
+ html body .hero .htop {
+   padding-right: calc(var(--duo-pill-w) + 92px) !important;
+   padding-left: 0;
+ }
+ html[dir=rtl] body .hero .htop {
+   /* Urdu Home: language and theme buttons are on the left, and the menu is on the right. */
+   padding-left: 96px !important;
+   padding-right: calc(var(--duo-pill-w) - 16px) !important;
+ }
+ html body .hero .htitle { min-width: 0; }
+ html body .hero .htitle b.appname { font-size: 26px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ html body .hero .htitle small { font-size: 11.5px !important; line-height: 1.25; overflow-wrap: normal; }
+
+ html body .ph-hero {
+   padding-right: calc(var(--duo-pill-w) - 12px) !important;
+ }
+ html body .ph-hero::after { display: none; }
+ html body .ph-hero .ph-dates { align-items: baseline; gap: 2px 8px; }
+ html body .ph-hero .ph-dates > * { white-space: nowrap; }
+ html body .ph-hero .ph-cd {
+   right: calc(var(--duo-pill-w) - 12px) !important;
+   left: auto !important;
+   white-space: nowrap;
+ }
+ html[dir=rtl] body .ph-hero .ph-cd {
+   right: auto !important;
+   left: 14px !important;
+ }
+ html body .ph-hero .ph-next { flex-wrap: wrap; gap: 2px 10px; }
+
+ html body .pcard .pc-top { padding-right: 0 !important; }
+ html body .pcard .pc-main,
+ html body #homePrayer .pc-bar {
+   margin-right: calc(var(--duo-pill-w) - 30px) !important;
+ }
+ html body .pcard .pc-nx {
+   gap: 5px !important;
+   min-width: 0;
+ }
+ html body .pcard .pc-nx > b { font-size: 23px !important; }
+ html body .pcard .pc-nx > .pc-at { font-size: 13px !important; }
+ html body .pcard .pc-cdw .cd { font-size: 23px !important; }
+ html body .pcard .pc-arch {
+   width: 46px !important;
+   height: 50px !important;
+   margin-inline-start: 5px;
+ }
+ html body .pcard .pc-arch .ar { font-size: 12px !important; }
+ html body .pcard .pc-loc { max-width: 100%; }
+
+ html body #app .duo-clear {
+   padding-right: var(--duo-clear-pr) !important;
+   box-sizing: border-box;
+ }
+ html body #app .duo-clear-control {
+   margin-right: var(--duo-clear-mr) !important;
+   max-width: var(--duo-clear-max) !important;
+   width: var(--duo-clear-max) !important;
+   box-sizing: border-box;
+   vertical-align: top;
+ }
+
+ html body .ph-hero .ph-next > b,
+ html body .ph-hero .ph-next > span { flex: none; white-space: nowrap; }
+ html[dir=rtl] body .ph-hero .ph-next {
+   display: flex;
+   flex-direction: row;
+   flex-wrap: wrap;
+   align-items: baseline;
+   padding-left: 112px;
+   margin-top: 2px;
+   gap: 0 8px;
+   min-height: 32px;
+ }
+ html[dir=rtl] body .ph-hero .ph-next > b { font-size: 21px; line-height: 1.4; }
+ html[dir=rtl] body .ph-hero .ph-cd { bottom: 13px; }
+
+ html[dir=rtl] body .pcard .pc-top .pc-badge {
+   grid-column: 3;
+   grid-row: 1;
+   justify-self: end;
+ }
+ html[dir=rtl] body .pcard .pc-top .pc-loc { grid-column: 2; grid-row: 1; }
+ html[dir=rtl] body .pcard .mosque-art { display: none; }
+
+ html[dir=rtl] body .pcard .pc-nx {
+   display: grid !important;
+   grid-template-columns: auto minmax(0, 1fr) auto;
+   grid-template-areas:
+     "name time arch"
+     "count count arch";
+   align-items: center;
+   column-gap: 8px !important;
+   row-gap: 2px;
+   margin: 3px 0;
+ }
+ html[dir=rtl] body .pcard .pc-nx > b { grid-area: name; font-size: 22px !important; line-height: 1.4 !important; }
+ html[dir=rtl] body .pcard .pc-nx > .pc-at { grid-area: time; justify-self: start; }
+ html[dir=rtl] body .pcard .pc-nx > .pc-cdw {
+   grid-area: count;
+   flex-direction: row !important;
+   align-items: baseline !important;
+   justify-self: start;
+   margin: 0 !important;
+   gap: 6px;
+ }
+ html[dir=rtl] body .pcard .pc-nx > .pc-cdw .cd { font-size: 19px !important; }
+ html[dir=rtl] body .pcard .pc-nx > .pc-arch { grid-area: arch; }
+
+ html body #app .duo-clear-inline { display: block; }
+ html body #app .ib-bar > .duo-clear-control { flex: none; }
+ html body #app .hsf .bar { flex-wrap: nowrap; }
+ html body #app .hsf .bar > * { min-width: 0; }
+ html body #app .hsf .bar > button { flex: none; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+ html[dir=rtl] body .ph-hero .ph-dates { line-height: 1.7; margin-bottom: 4px; }
+ html[dir=rtl] body .ph-hero .ph-lbl { line-height: 1.8; margin-top: 8px; }
+ html[dir=rtl] body .ph-hero .ph-next { margin: 4px 0 10px; min-height: 44px; align-items: center; }
+ html[dir=rtl] body .ph-hero .ph-next > b { line-height: 1.8; padding-block: 2px; }
+ html[dir=rtl] body .ph-hero .ph-cd { bottom: 17px; }
+ html[dir=rtl] body .pcard .pc-top { margin-bottom: 6px; }
+ html[dir=rtl] body .pcard .pc-main { margin-bottom: 8px !important; }
+ html[dir=rtl] body .pcard .pc-nx { row-gap: 6px; }
+ html[dir=rtl] body .pcard .pc-nx > b { line-height: 1.6 !important; }
+ html[dir=rtl] body .pcard .pc-nx > .pc-cdw { line-height: 1.6; margin-bottom: 2px !important; }
+ html[dir=rtl] body .hero .htitle { gap: 1px; }
+ html[dir=rtl] body .hero .htitle small { line-height: 1.5; }
+ html body .datecard > div:first-child { flex: 1 1 auto; min-width: 0; }
+ html body .datecard > a.nextp { flex: 0 0 auto; }
+ html[dir=rtl] body .datecard { line-height: 1.6; }
+ html[dir=rtl] body .datecard > a.nextp > * { display: block; line-height: 1.6; }
+ html[dir=rtl] body > header h1 { margin-inline-end: 4px; }
+}
