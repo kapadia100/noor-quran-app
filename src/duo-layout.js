@@ -7,6 +7,15 @@ const CARD = '.card,.fcard,.ccard,.ayah,.row,.mrc-row,.datecard,.mushaf,article,
 const SPECIAL = '.ph-hero,.pcard,.htop';
 const SKIP = 'script,style,link,template,br,hr';
 const PROPS = ['--duo-clear-pr', '--duo-clear-mr', '--duo-clear-max'];
+const isMultiColumnGrid = (el, cs) => {
+  // Prayer Times rows use a grid for the columns of a single full-width row.
+  if (el.closest('.ptimes,.ph-list,.ph-hero,.pcard')) return false;
+  if (cs.display !== 'grid' && cs.display !== 'inline-grid') return false;
+  const columns = (cs.gridTemplateColumns || '').replace(/\[[^\]]*\]/g, '').trim().split(/\s+/).filter(Boolean);
+  if (columns.length > 1) return true;
+  return (cs.gridAutoFlow || '').startsWith('column') && el.children.length > 1;
+};
+
 const isReader = () => /^#\/(surah|juz|mushaf)(\/|$)/.test(location.hash);
 
 export function startDuoLayout() {
@@ -55,6 +64,8 @@ export function startDuoLayout() {
     const visit = parent => {
       for (const el of parent.children) {
         if (el.matches(SKIP) || el.matches(SPECIAL)) continue;
+        // Keep the 99 Names shortcut and every multi-column grid tile as originally laid out.
+        if (el.matches('a[href="#/names"],.ib-grid,.ib-tile,.fgrid,.fcard,.cgrid,.ccard,.mlist,.rtiles,.tiles,.hgrid')) continue;
         const cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') continue;
         const r = el.getBoundingClientRect();
@@ -70,6 +81,7 @@ export function startDuoLayout() {
         }
         if (top >= pillH || bottom <= 0) continue;
         if (isWrapper(el, cs)) {
+          if (isMultiColumnGrid(el, cs)) continue;
           visit(el);
           continue;
         }
