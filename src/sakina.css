@@ -632,3 +632,50 @@ html body .lv .hc-live{display:inline-flex!important;align-items:center;gap:4px;
 /* v95 CI fix: keep live cards exactly feature-card height even when the title + LIVE badge wraps; the calligraphy tile gives up the space */
 .hgrid .fcard.feat.lv{height:150px;min-height:150px}
 .hgrid .fcard.feat.lv .fi.lv-ar{flex:0 1 50px!important;height:auto!important;min-height:30px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+
+/* ===== iPhone Duo layout (QUR-10) ===== */
+/* The iPhone Duo unfolded screen draws its status pill (time, battery, Wi-Fi) over the top-right of the prayer card,
+   so the Home location at the right end of the top bar sat underneath it. The location now sits in the centre of the top bar,
+   with the Next prayer badge at the start side, on every screen size. */
+.pcard .pc-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);align-items:center;column-gap:6px;padding-right:0}
+.pcard .pc-top .pc-badge{justify-self:start;min-width:max-content;max-width:none;white-space:nowrap}
+/* Home location: a clear, readable chip (pin + city), full strength, easy to tap, centred */
+.pcard .pc-loc{justify-self:center;opacity:1!important;max-width:100%;min-width:0;min-height:30px;padding:4px 11px 4px 9px;border-radius:999px;gap:5px;font-size:12.5px!important;font-weight:600;line-height:1.2;color:#FFFBF2!important;background:rgba(255,251,242,.16);box-shadow:inset 0 0 0 1px rgba(255,251,242,.34)}
+.pcard .pc-loc .ic{width:15px;height:15px}
+.pcard .pc-loc .pc-place{font-weight:600}
+/* Narrow cover screens: the centred location must not touch the badge, so the badge gets tighter and long city names end in an ellipsis */
+@media (max-width:360px){
+ .pcard .pc-top{column-gap:4px}
+ .pcard{padding-inline:8px!important}
+ .pcard .pc-badge{padding-inline:6px;gap:4px;font-size:9px!important;letter-spacing:0}
+ .pcard .pc-badge i{display:none}
+ .pcard .pc-loc{padding:3px 8px 3px 7px;gap:4px;font-size:12px!important}
+ .pcard .pc-loc .ic{width:13px;height:13px}
+}
+/* Next-prayer chip: its icon was green on the green card (low contrast, blended into the label). Use the gold accent instead, with a little more room above the name */
+.pc-i.nx .pc-ic,.pc-i.nx .pc-ic .ic{color:#F1D48A!important}
+.pc-i.nx .pc-ic{--icf:#F1D48A}
+.pc-row .pc-i{gap:2px}
+/* More: the "Download for offline" row sits outside the recite group, so its title and subtitle ran together on one line and it had no card */
+#moreOffline{background:var(--card,#FFFBF2);border:1px solid var(--bd);box-shadow:var(--sh);margin:0 0 12px;min-height:58px;border-radius:20px}
+#moreOffline .mt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#moreOffline .mt small{opacity:.7;font-size:12px}
+#moreOffline .mi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;background:rgba(86,107,73,.14);color:var(--pri)}
+#moreOffline .mi .ic{width:20px;height:20px}
+#moreOffline .go{font:600 20px system-ui,sans-serif;opacity:.5;flex:none}
+[dir=rtl] #moreOffline .go{transform:scaleX(-1)}
+/* Narrow cover screens: prayer names and times stay whole */
+.pc-i .pc-t{white-space:nowrap}
+@media (max-width:360px){
+ .pc-row{gap:2px}
+ .pc-i b{font-size:9.5px;letter-spacing:-.01em}
+ .pc-i .pc-t{font-size:10px}
+ .pc-i .pc-t small{font-size:7px}
+}
+/* Quran tabs (Surah / Mushaf / Juz / Bookmarks) fit on narrow screens instead of cutting off Bookmarks */
+@media (max-width:400px){
+ .tabs:not(.scroll){gap:4px}
+ .tabs:not(.scroll) a{flex:1 1 auto;min-width:min-content;padding-inline:4px;font-size:12px}
+}
+/* Quran / list date card: on narrow cover screens "Fajr 5:55 AM" broke so "AM" fell onto its own line */
+.datecard .nextp b{white-space:nowrap}
