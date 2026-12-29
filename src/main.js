@@ -1,5 +1,6 @@
 import './tts-guard.js';
 import './safe-storage.js';
+import {startDuoLayout} from './duo-layout.js';
 import './bg-audio.js';import './fonts.css';import './style.css';import './sakina.css';
 import{langName,edLang,orderLangs,langRank}from './hadith-lang.js';
 import*as HL from './hadith-listen.js';
@@ -603,3 +604,5 @@ GC.startup();
  addEventListener('resize',schedule);document.fonts?.ready.then(schedule);
  all();
 }
+
+startDuoLayout();
