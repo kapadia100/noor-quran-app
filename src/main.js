@@ -586,3 +586,20 @@ export function showDebug(){document.getElementById('dbg')?.remove();const mk=c=
  if(iOS&&saf&&!sa&&!localStorage.getItem('instBanner')){const b=document.createElement('div');b.id='instBanner';b.innerHTML=`<img src="${import.meta.env.BASE_URL}icon-192.png" alt="" width="36" height="36"><span><b>${S.ui==='ur'?'قرآن سفر انسٹال کریں':'Install Quran Safar'}</b><small>${S.ui==='ur'?'ہوم اسکرین پر شامل کریں':'Add it to your Home Screen'}</small></span><a class="btn" href="${import.meta.env.BASE_URL}install/">${S.ui==='ur'?'طریقہ':'How'}</a><button aria-label="Dismiss">✕</button>`;b.querySelector('button').onclick=()=>{localStorage.setItem('instBanner','1');b.remove()};document.body.append(b)}}
 GC.startup();
 // v2.4.1: shell is position:fixed inset:0 in CSS — never sized from JS (iOS standalone under-reports innerHeight).
+
+// iPhone Duo layout (QUR-10): the Home location is centred in the prayer card's top bar.
+// Cap its width so a long city name ends in an ellipsis instead of running into the badge beside it,
+// while the badge and an equal empty space on the other side keep the location truly centred.
+{
+ const fit=()=>{for(const top of document.querySelectorAll('.pcard .pc-top')){const badge=top.querySelector('.pc-badge'),loc=top.querySelector('.pc-loc');if(!badge||!loc)continue;
+  const gap=parseFloat(getComputedStyle(top).columnGap)||0,bw=badge.getBoundingClientRect().width;
+  const max=Math.max(40,Math.floor(top.clientWidth-2*(bw+gap)));const px=max+'px';if(loc.style.maxWidth!==px)loc.style.maxWidth=px}};
+ let q=false;const schedule=()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;fit()})};
+ const ro=typeof ResizeObserver==='function'?new ResizeObserver(schedule):null;
+ const seen=new WeakSet();
+ const watch=()=>{for(const top of document.querySelectorAll('.pcard .pc-top')){if(seen.has(top))continue;seen.add(top);ro?.observe(top);const b=top.querySelector('.pc-badge');if(b)ro?.observe(b)}}
+ const all=()=>{watch();schedule()};
+ new MutationObserver(all).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+ addEventListener('resize',schedule);document.fonts?.ready.then(schedule);
+ all();
+}
